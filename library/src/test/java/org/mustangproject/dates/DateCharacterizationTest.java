@@ -3,6 +3,7 @@ package org.mustangproject.dates;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mustangproject.CashDiscount;
 import org.mustangproject.EStandard;
@@ -78,9 +79,9 @@ class DateCharacterizationTest {
 	private static final String DELIVERY = "SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/";
 	private static final String SETTLEMENT = "SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/";
 
-	/** the zones users run in */
+	/** the zones users run in, plus extreme ones: UTC+14, UTC-11, DST with a negative offset, a half hour offset */
 	static Stream<ZoneId> zones() {
-		return Stream.of(UTC, BERLIN);
+		return Stream.of(UTC, BERLIN, TimeZones.KIRITIMATI, TimeZones.PAGO_PAGO, TimeZones.LOS_ANGELES, TimeZones.KOLKATA);
 	}
 
 	// ---------------------------------------------------------------- export: the complete list of dates per exporter
@@ -688,12 +689,15 @@ class DateCharacterizationTest {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("zones")
 	void jsonDateOnlyStringIsReadAsUtcMidnight(ZoneId zone) throws Exception {
-		// Jackson reads date strings as UTC regardless of the JVM zone. In UTC and Berlin
-		// that is still the same calendar day.
+		// Jackson reads date strings as UTC regardless of the JVM zone. In zones at or east
+		// of UTC that is still the same calendar day.
 		runInZone(zone, () -> {
 			Invoice invoice = new ObjectMapper().readValue("{\"issueDate\":\"2024-03-04\"}", Invoice.class);
 			assertEquals(Date.from(Instant.parse("2024-03-04T00:00:00Z")), invoice.getIssueDate());
-			assertEquals("20240304", ZUGFeRDDateFormat.DATE.simpleFormat(invoice.getIssueDate()));
+			// CURRENT BEHAVIOUR: west of UTC (Los Angeles, Pago Pago) the UTC midnight is still
+			// the previous evening, so the day written to the XML is one day earlier
+			boolean westOfUtc = zone.getRules().getOffset(Instant.parse("2024-03-04T00:00:00Z")).getTotalSeconds() < 0;
+			assertEquals(westOfUtc ? "20240303" : "20240304", ZUGFeRDDateFormat.DATE.simpleFormat(invoice.getIssueDate()));
 		});
 	}
 
@@ -783,5 +787,46 @@ class DateCharacterizationTest {
 			() -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(date(2024, 12, 30))));
 		assertEquals("202153", inZoneAndLocale(UTC, Locale.GERMANY,
 			() -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(date(2021, 1, 3))));
+	}
+
+	// ---------------------------------------------------------------- extreme zones: the calendar day must survive
+
+	/** days around midnight, the DST switches of Europe and the US in 2026, and the year end */
+	private static final int[][] TRICKY_DAYS = {
+		{2026, 1, 1}, {2026, 3, 7}, {2026, 3, 8}, {2026, 3, 9}, {2026, 3, 28}, {2026, 3, 29}, {2026, 3, 30},
+		{2026, 10, 24}, {2026, 10, 25}, {2026, 10, 26}, {2026, 10, 31}, {2026, 11, 1}, {2026, 11, 2}, {2026, 12, 31}
+	};
+
+	static Stream<Arguments> zonePairs() {
+		return zones().flatMap(from -> zones().map(to -> Arguments.of(from, to)));
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("zones")
+	void exportWritesTheIntendedCalendarDayInEveryZone(ZoneId zone) throws Exception {
+		runInZone(zone, () -> {
+			for (int[] day : TRICKY_DAYS) {
+				String expected = String.format("%04d%02d%02d", day[0], day[1], day[2]);
+				Invoice invoice = basicDatesInvoice()
+					.setIssueDate(date(day[0], day[1], day[2]))
+					.setDeliveryDate(date(day[0], day[1], day[2]));
+				List<String> exported = dates(export(zf2("EXTENDED"), invoice));
+				assertTrue(exported.contains(dateTime("ExchangedDocument/IssueDateTime", expected)), "issue date " + expected + " in " + exported);
+				assertTrue(exported.contains(dateTime(DELIVERY + "ActualDeliverySupplyChainEvent/OccurrenceDateTime", expected)), "delivery date " + expected + " in " + exported);
+			}
+		});
+	}
+
+	@ParameterizedTest(name = "{0} -> {1}")
+	@MethodSource("zonePairs")
+	void roundTripExportedInOneZoneAndImportedInAnother(ZoneId exportZone, ZoneId importZone) throws Exception {
+		// the XML holds only the calendar day, so the day must not move between zones; the
+		// importer creates midnight of its own zone
+		for (int[] day : TRICKY_DAYS) {
+			String xml = inZone(exportZone, () -> exportAsString(zf2("EXTENDED"),
+				basicDatesInvoice().setIssueDate(date(day[0], day[1], day[2]))));
+			runInZone(importZone, () -> assertEquals(date(day[0], day[1], day[2]), importInvoice(xml).getIssueDate(),
+				"issue date " + day[0] + "-" + day[1] + "-" + day[2]));
+		}
 	}
 }

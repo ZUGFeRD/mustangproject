@@ -19,6 +19,14 @@ final class TimeZones {
 
 	static final ZoneId UTC = ZoneId.of("UTC");
 	static final ZoneId BERLIN = ZoneId.of("Europe/Berlin");
+	/** UTC+14, the earliest zone on earth */
+	static final ZoneId KIRITIMATI = ZoneId.of("Pacific/Kiritimati");
+	/** UTC-11, one of the latest zones */
+	static final ZoneId PAGO_PAGO = ZoneId.of("Pacific/Pago_Pago");
+	/** DST with a negative offset */
+	static final ZoneId LOS_ANGELES = ZoneId.of("America/Los_Angeles");
+	/** half hour offset, no DST */
+	static final ZoneId KOLKATA = ZoneId.of("Asia/Kolkata");
 
 	private static final long TIMEOUT_SECONDS = 60;
 
