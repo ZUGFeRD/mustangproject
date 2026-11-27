@@ -1,5 +1,7 @@
 package org.mustangproject;
 
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -161,6 +163,17 @@ public class Allowance extends Charge {
 	public Allowance setTaxPointDate(Date taxPointDate) {
 		super.setTaxPointDate(taxPointDate);
 		return this;
+	}
+
+	/**
+	 * LocalDate variant of {@link #setTaxPointDate(Date)}, converted at midnight of the default zone, see {@link DateConversion}
+	 *
+	 * @param taxPointDate the day, may be null
+	 * @return fluent setter
+	 */
+	@JsonIgnore
+	public Allowance setTaxPointDateAsLocalDate(LocalDate taxPointDate) {
+		return setTaxPointDate(DateConversion.toDate(taxPointDate));
 	}
 
 	@Override

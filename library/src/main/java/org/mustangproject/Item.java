@@ -1,5 +1,8 @@
 package org.mustangproject;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -814,6 +817,18 @@ public class Item implements IZUGFeRDExportableItem {
 		return this;
 	}
 
+	/**
+	 * LocalDate variant of {@link #setDetailedDeliveryPeriod(Date, Date)}, see {@link DateConversion}
+	 *
+	 * @param from first day of the delivery period, may be null
+	 * @param to last day of the delivery period, may be null
+	 * @return fluent setter
+	 */
+	@JsonIgnore
+	public Item setDetailedDeliveryPeriodAsLocalDate(LocalDate from, LocalDate to) {
+		return setDetailedDeliveryPeriod(DateConversion.toDate(from), DateConversion.toDate(to));
+	}
+
 	/***
 	 * specifies the item level delivery period (there is also one on document level),
 	 * this will be included in a BillingSpecifiedPeriod element
@@ -959,6 +974,17 @@ public class Item implements IZUGFeRDExportableItem {
 		}
 		this.deliveryNoteReferencedDocument.setFormattedIssueDateTime(deliveryNoteReferencedDocumentDate);
 		return this;
+	}
+
+	/**
+	 * LocalDate variant of {@link #setDeliveryNoteReferencedDocumentDate(Date)}, converted at midnight of the default zone, see {@link DateConversion}
+	 *
+	 * @param deliveryNoteReferencedDocumentDate the day, may be null
+	 * @return fluent setter
+	 */
+	@JsonIgnore
+	public Item setDeliveryNoteReferencedDocumentDateAsLocalDate(LocalDate deliveryNoteReferencedDocumentDate) {
+		return setDeliveryNoteReferencedDocumentDate(DateConversion.toDate(deliveryNoteReferencedDocumentDate));
 	}
 
 	/**

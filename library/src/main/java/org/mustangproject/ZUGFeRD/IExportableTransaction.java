@@ -29,6 +29,8 @@ package org.mustangproject.ZUGFeRD;
  * @author jstaerk
  * */
 
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
@@ -89,6 +91,16 @@ public interface IExportableTransaction {
 	}
 
 	/**
+	 * LocalDate variant of {@link #getIssueDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getIssueDateAsLocalDate() {
+		return DateConversion.toLocalDate(getIssueDate());
+	}
+
+	/**
 	 * this should be the full sender institution name, details, manager and tax
 	 * registration. It is one of the few functions which may return null. e.g.
 	 *
@@ -111,6 +123,16 @@ public interface IExportableTransaction {
 	 */
 	default Date getDueDate() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getDueDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDueDateAsLocalDate() {
+		return DateConversion.toLocalDate(getDueDate());
 	}
 
 	default IReferencedDocument getContractReferencedDocument() {
@@ -312,6 +334,16 @@ public interface IExportableTransaction {
 	Date getDeliveryDate();
 
 	/**
+	 * LocalDate variant of {@link #getDeliveryDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDeliveryDateAsLocalDate() {
+		return DateConversion.toLocalDate(getDeliveryDate());
+	}
+
+	/**
 	 * get Value added tax point date
 	 * Umsatzsteuer-Leistungsdatum (auch Datum der Steuerfälligkeit)
 	 *
@@ -319,6 +351,16 @@ public interface IExportableTransaction {
 	 */
 	default Date getTaxPointDate() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getTaxPointDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getTaxPointDateAsLocalDate() {
+		return DateConversion.toLocalDate(getTaxPointDate());
 	}
 
 	/**
@@ -345,6 +387,16 @@ public interface IExportableTransaction {
 
 	default Date getTaxConversionRateDateTime() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getTaxConversionRateDateTime()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getTaxConversionRateDateTimeAsLocalDate() {
+		return DateConversion.toLocalDate(getTaxConversionRateDateTime());
 	}
 
 	/**
@@ -516,6 +568,16 @@ public interface IExportableTransaction {
 	}
 
 	/**
+	 * LocalDate variant of {@link #getInvoiceReferencedIssueDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getInvoiceReferencedIssueDateAsLocalDate() {
+		return DateConversion.toLocalDate(getInvoiceReferencedIssueDate());
+	}
+
+	/**
 	 * Getter for BG-3
 	 * @return list of documents
 	 */
@@ -532,6 +594,16 @@ public interface IExportableTransaction {
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	default Date getBuyerOrderReferencedDocumentIssueDateTime() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getBuyerOrderReferencedDocumentIssueDateTime()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getBuyerOrderReferencedDocumentIssueDateTimeAsLocalDate() {
+		return DateConversion.toLocalDate(getBuyerOrderReferencedDocumentIssueDateTime());
 	}
 
 	/**
@@ -612,6 +684,16 @@ public interface IExportableTransaction {
 		return null;
 	}
 
+	/**
+	 * LocalDate variant of {@link #getDetailedDeliveryPeriodFrom()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDetailedDeliveryPeriodFromAsLocalDate() {
+		return DateConversion.toLocalDate(getDetailedDeliveryPeriodFrom());
+	}
+
 	/***
 	 * specifies the document level delivery period, will be included in a
 	 * BillingSpecifiedPeriod element
@@ -620,6 +702,16 @@ public interface IExportableTransaction {
 	 */
 	default Date getDetailedDeliveryPeriodTo() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getDetailedDeliveryPeriodTo()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDetailedDeliveryPeriodToAsLocalDate() {
+		return DateConversion.toLocalDate(getDetailedDeliveryPeriodTo());
 	}
 
 	/**
@@ -662,6 +754,16 @@ public interface IExportableTransaction {
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	default Date getDeliveryNoteReferencedDocumentDate() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getDeliveryNoteReferencedDocumentDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDeliveryNoteReferencedDocumentDateAsLocalDate() {
+		return DateConversion.toLocalDate(getDeliveryNoteReferencedDocumentDate());
 	}
 
 	/***

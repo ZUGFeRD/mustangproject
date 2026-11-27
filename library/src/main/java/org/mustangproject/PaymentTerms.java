@@ -1,5 +1,8 @@
 package org.mustangproject;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.mustangproject.ZUGFeRD.IZUGFeRDPaymentDiscountTerms;
@@ -55,6 +58,17 @@ public class PaymentTerms implements IZUGFeRDPaymentTerms {
 	public PaymentTerms setDueDate(Date dueDate) {
 		this.dueDate = dueDate;
 		return this;
+	}
+
+	/**
+	 * LocalDate variant of {@link #setDueDate(Date)}, converted at midnight of the default zone, see {@link DateConversion}
+	 *
+	 * @param dueDate the day, may be null
+	 * @return fluent setter
+	 */
+	@JsonIgnore
+	public PaymentTerms setDueDateAsLocalDate(LocalDate dueDate) {
+		return setDueDate(DateConversion.toDate(dueDate));
 	}
 
 	@Override

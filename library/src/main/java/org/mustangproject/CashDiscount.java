@@ -1,5 +1,7 @@
 package org.mustangproject;
 
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -109,8 +111,29 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 		return this;
 	}
 
+	/**
+	 * LocalDate variant of {@link #setDueDate(Date)}, converted at midnight of the default zone, see {@link DateConversion}
+	 *
+	 * @param dueDate the day, may be null
+	 * @return fluent setter
+	 */
+	@JsonIgnore
+	public CashDiscount setDueDateAsLocalDate(LocalDate dueDate) {
+		return setDueDate(DateConversion.toDate(dueDate));
+	}
+
 	public Date getDueDate() {
 		return dueDate;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getDueDate()}, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	public LocalDate getDueDateAsLocalDate() {
+		return DateConversion.toLocalDate(getDueDate());
 	}
 
 
@@ -169,6 +192,16 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 		return basisDateTime;
 	}
 
+	/**
+	 * LocalDate variant of {@link #getBasisDateTime()}, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	public LocalDate getBasisDateTimeAsLocalDate() {
+		return DateConversion.toLocalDate(getBasisDateTime());
+	}
+
 	/***
 	 * set the date on which the cash discount date is calculated
 	 * @param basisDateTime the date value
@@ -177,6 +210,17 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 	public CashDiscount setBasisDateTime(Date basisDateTime) {
 		this.basisDateTime = basisDateTime;
 		return this;
+	}
+
+	/**
+	 * LocalDate variant of {@link #setBasisDateTime(Date)}, converted at midnight of the default zone, see {@link DateConversion}
+	 *
+	 * @param basisDateTime the day, may be null
+	 * @return fluent setter
+	 */
+	@JsonIgnore
+	public CashDiscount setBasisDateTimeAsLocalDate(LocalDate basisDateTime) {
+		return setBasisDateTime(DateConversion.toDate(basisDateTime));
 	}
 
 	/***

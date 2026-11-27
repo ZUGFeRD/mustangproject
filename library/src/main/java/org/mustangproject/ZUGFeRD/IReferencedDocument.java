@@ -1,5 +1,8 @@
 package org.mustangproject.ZUGFeRD;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import java.util.Date;
 
 public interface IReferencedDocument {
@@ -43,6 +46,16 @@ public interface IReferencedDocument {
 	 * @return date of the issue
 	 */
 	Date getFormattedIssueDateTime();
+
+	/**
+	 * LocalDate variant of {@link #getFormattedIssueDateTime()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getFormattedIssueDateTimeAsLocalDate() {
+		return DateConversion.toLocalDate(getFormattedIssueDateTime());
+	}
 
 	/***
 	 * @return this particular cash discount as cross industry invoice XML
