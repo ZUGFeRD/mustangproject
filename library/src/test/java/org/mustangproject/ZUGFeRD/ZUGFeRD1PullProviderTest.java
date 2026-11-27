@@ -92,7 +92,7 @@ class ZUGFeRD1PullProviderTest {
 
 	@Test
 	void should_validate_invoice_and_throw_exception_when_delivery_date_is_missing_to_prevent_invalid_xml_generation() {
-		Invoice invoice = createMinimalInvoice().setDeliveryDate(null);
+		Invoice invoice = createMinimalInvoice().setDeliveryDate((Date) null);
 
 		IllegalStateException ex = assertThrows(IllegalStateException.class, () -> provider.generateXML(invoice));
 		assertEquals("No delivery date provided", ex.getMessage());

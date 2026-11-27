@@ -1,6 +1,7 @@
 package org.mustangproject;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import org.mustangproject.util.DateConversion;
 import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -55,6 +56,7 @@ public class PaymentTerms implements IZUGFeRDPaymentTerms {
 		return dueDate;
 	}
 
+	@JsonSetter
 	public PaymentTerms setDueDate(Date dueDate) {
 		this.dueDate = dueDate;
 		return this;
@@ -66,8 +68,7 @@ public class PaymentTerms implements IZUGFeRDPaymentTerms {
 	 * @param dueDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public PaymentTerms setDueDateAsLocalDate(LocalDate dueDate) {
+	public PaymentTerms setDueDate(LocalDate dueDate) {
 		return setDueDate(DateConversion.toDate(dueDate));
 	}
 

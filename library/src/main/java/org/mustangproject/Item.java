@@ -1,6 +1,7 @@
 package org.mustangproject;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import org.mustangproject.util.DateConversion;
 import java.time.LocalDate;
 import java.math.BigDecimal;
@@ -824,8 +825,7 @@ public class Item implements IZUGFeRDExportableItem {
 	 * @param to last day of the delivery period, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Item setDetailedDeliveryPeriodAsLocalDate(LocalDate from, LocalDate to) {
+	public Item setDetailedDeliveryPeriod(LocalDate from, LocalDate to) {
 		return setDetailedDeliveryPeriod(DateConversion.toDate(from), DateConversion.toDate(to));
 	}
 
@@ -968,6 +968,7 @@ public class Item implements IZUGFeRDExportableItem {
 	 * @deprecated use setDeliveryNoteReferencedDocument / getDeliveryNoteReferencedDocument.setFormattedIssueDateTime
 	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
+	@JsonSetter
 	public Item setDeliveryNoteReferencedDocumentDate(Date deliveryNoteReferencedDocumentDate) {
 		if (this.deliveryNoteReferencedDocument == null) {
 			this.deliveryNoteReferencedDocument = new ReferencedDocument();
@@ -982,8 +983,7 @@ public class Item implements IZUGFeRDExportableItem {
 	 * @param deliveryNoteReferencedDocumentDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Item setDeliveryNoteReferencedDocumentDateAsLocalDate(LocalDate deliveryNoteReferencedDocumentDate) {
+	public Item setDeliveryNoteReferencedDocumentDate(LocalDate deliveryNoteReferencedDocumentDate) {
 		return setDeliveryNoteReferencedDocumentDate(DateConversion.toDate(deliveryNoteReferencedDocumentDate));
 	}
 

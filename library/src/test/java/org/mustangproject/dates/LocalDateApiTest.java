@@ -77,16 +77,16 @@ class LocalDateApiTest {
 		runInZone(zone, () -> {
 			Invoice viaDate = basicDatesInvoice();
 			Invoice viaLocalDate = new Invoice()
-				.setIssueDateAsLocalDate(LocalDate.of(2024, 1, 1))
-				.setDueDateAsLocalDate(LocalDate.of(2024, 1, 2))
-				.setDeliveryDateAsLocalDate(LocalDate.of(2024, 1, 3))
-				.setDetailedDeliveryPeriodAsLocalDate(LocalDate.of(2024, 1, 6), LocalDate.of(2024, 1, 7))
-				.setBuyerOrderReferencedDocument(new ReferencedDocument("BO-H").setFormattedIssueDateTimeAsLocalDate(LocalDate.of(2024, 1, 12)))
+				.setIssueDate(LocalDate.of(2024, 1, 1))
+				.setDueDate(LocalDate.of(2024, 1, 2))
+				.setDeliveryDate(LocalDate.of(2024, 1, 3))
+				.setDetailedDeliveryPeriod(LocalDate.of(2024, 1, 6), LocalDate.of(2024, 1, 7))
+				.setBuyerOrderReferencedDocument(new ReferencedDocument("BO-H").setFormattedIssueDateTime(LocalDate.of(2024, 1, 12)))
 				.setSender(TestInvoices.sender())
 				.setRecipient(TestInvoices.recipient())
 				.setNumber("INV-2")
 				.addItem(TestInvoices.item()
-					.setDetailedDeliveryPeriodAsLocalDate(LocalDate.of(2024, 1, 8), LocalDate.of(2024, 1, 9))
+					.setDetailedDeliveryPeriod(LocalDate.of(2024, 1, 8), LocalDate.of(2024, 1, 9))
 					.setBuyerOrderReferencedDocument(new ReferencedDocument("BO-H").setLineID("1")));
 			assertEquals(dates(export(zf2("EXTENDED"), viaDate)), dates(export(zf2("EXTENDED"), viaLocalDate)));
 		});
@@ -97,10 +97,10 @@ class LocalDateApiTest {
 	void exportImportRoundTripWithLocalDates(ZoneId zone) throws Exception {
 		runInZone(zone, () -> {
 			Invoice invoice = allDatesInvoice()
-				.setIssueDateAsLocalDate(LocalDate.of(2026, 3, 29))
-				.setDeliveryDateAsLocalDate(LocalDate.of(2026, 10, 25))
-				.setTaxPointDateAsLocalDate(LocalDate.of(2024, 2, 29))
-				.setTaxConversionRateDateTimeAsLocalDate(LocalDate.of(2026, 11, 1));
+				.setIssueDate(LocalDate.of(2026, 3, 29))
+				.setDeliveryDate(LocalDate.of(2026, 10, 25))
+				.setTaxPointDate(LocalDate.of(2024, 2, 29))
+				.setTaxConversionRateDateTime(LocalDate.of(2026, 11, 1));
 			Invoice copy = importInvoice(exportAsString(zf2("EXTENDED"), invoice));
 			assertEquals(LocalDate.of(2026, 3, 29), copy.getIssueDateAsLocalDate());
 			assertEquals(LocalDate.of(2026, 10, 25), copy.getDeliveryDateAsLocalDate());
@@ -118,10 +118,10 @@ class LocalDateApiTest {
 	@Test
 	void settersOnItemAndPaymentTermsAndNullsWork() throws Exception {
 		runInZone(UTC, () -> {
-			Item item = new Item().setDetailedDeliveryPeriodAsLocalDate(LocalDate.of(2024, 1, 8), null);
+			Item item = new Item().setDetailedDeliveryPeriod(LocalDate.of(2024, 1, 8), (LocalDate) null);
 			assertEquals(LocalDate.of(2024, 1, 8), item.getDetailedDeliveryPeriodFromAsLocalDate());
 			assertNull(item.getDetailedDeliveryPeriodToAsLocalDate());
-			PaymentTerms terms = new PaymentTerms().setDueDateAsLocalDate(LocalDate.of(2024, 1, 17));
+			PaymentTerms terms = new PaymentTerms().setDueDate(LocalDate.of(2024, 1, 17));
 			assertEquals(date(2024, 1, 17), terms.getDueDate());
 			assertEquals(LocalDate.of(2024, 1, 17), terms.getDueDateAsLocalDate());
 			assertNull(new Invoice().getIssueDateAsLocalDate());

@@ -39,6 +39,7 @@ import org.mustangproject.ZUGFeRD.IZUGFeRDTradeSettlement;
 import org.mustangproject.ZUGFeRD.model.DocumentCodeTypeConstants;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -516,6 +517,7 @@ public class Invoice implements IExportableTransaction {
 	}
 
 	@Deprecated(forRemoval = true, since = "2.24.1")
+	@JsonSetter
 	public Invoice setInvoiceReferencedIssueDate(Date issueDate) {
 		if (invoiceReferencedDocuments == null) {
 			invoiceReferencedDocuments = new ArrayList<>();
@@ -533,8 +535,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param issueDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setInvoiceReferencedIssueDateAsLocalDate(LocalDate issueDate) {
+	public Invoice setInvoiceReferencedIssueDate(LocalDate issueDate) {
 		return setInvoiceReferencedIssueDate(DateConversion.toDate(issueDate));
 	}
 
@@ -569,6 +570,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param buyerOrderReferencedDocumentIssueDateTime  IssueDateTime in format CCYY-MM-DDTHH:MM:SS
 	 * @return fluent setter
 	 */
+	@JsonSetter
 	public Invoice setBuyerOrderReferencedDocumentIssueDateTime(Date buyerOrderReferencedDocumentIssueDateTime) {
 		if (buyerOrderReferencedDocument == null) {
 			buyerOrderReferencedDocument = new ReferencedDocument();
@@ -583,8 +585,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param buyerOrderReferencedDocumentIssueDateTime the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setBuyerOrderReferencedDocumentIssueDateTimeAsLocalDate(LocalDate buyerOrderReferencedDocumentIssueDateTime) {
+	public Invoice setBuyerOrderReferencedDocumentIssueDateTime(LocalDate buyerOrderReferencedDocumentIssueDateTime) {
 		return setBuyerOrderReferencedDocumentIssueDateTime(DateConversion.toDate(buyerOrderReferencedDocumentIssueDateTime));
 	}
 
@@ -733,6 +734,7 @@ public class Invoice implements IExportableTransaction {
 		return taxConversionRateDateTime;
 	}
 
+	@JsonSetter
 	public Invoice setTaxConversionRateDateTime(Date taxConversionRateDateTime) {
 		this.taxConversionRateDateTime = taxConversionRateDateTime;
 		return this;
@@ -744,8 +746,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param taxConversionRateDateTime the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setTaxConversionRateDateTimeAsLocalDate(LocalDate taxConversionRateDateTime) {
+	public Invoice setTaxConversionRateDateTime(LocalDate taxConversionRateDateTime) {
 		return setTaxConversionRateDateTime(DateConversion.toDate(taxConversionRateDateTime));
 	}
 
@@ -764,6 +765,7 @@ public class Invoice implements IExportableTransaction {
 		return issueDate;
 	}
 
+	@JsonSetter
 	public Invoice setIssueDate(Date issueDate) {
 		this.issueDate = issueDate;
 		return this;
@@ -775,8 +777,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param issueDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setIssueDateAsLocalDate(LocalDate issueDate) {
+	public Invoice setIssueDate(LocalDate issueDate) {
 		return setIssueDate(DateConversion.toDate(issueDate));
 	}
 
@@ -785,6 +786,7 @@ public class Invoice implements IExportableTransaction {
 		return dueDate;
 	}
 
+	@JsonSetter
 	public Invoice setDueDate(Date dueDate) {
 		this.dueDate = dueDate;
 		return this;
@@ -796,8 +798,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param dueDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setDueDateAsLocalDate(LocalDate dueDate) {
+	public Invoice setDueDate(LocalDate dueDate) {
 		return setDueDate(DateConversion.toDate(dueDate));
 	}
 
@@ -806,6 +807,7 @@ public class Invoice implements IExportableTransaction {
 		return deliveryDate;
 	}
 
+	@JsonSetter
 	public Invoice setDeliveryDate(Date deliveryDate) {
 		this.deliveryDate = deliveryDate;
 		return this;
@@ -817,8 +819,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param deliveryDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setDeliveryDateAsLocalDate(LocalDate deliveryDate) {
+	public Invoice setDeliveryDate(LocalDate deliveryDate) {
 		return setDeliveryDate(DateConversion.toDate(deliveryDate));
 	}
 
@@ -827,6 +828,7 @@ public class Invoice implements IExportableTransaction {
 		return taxPointDate;
 	}
 
+	@JsonSetter
 	public Invoice setTaxPointDate(Date taxPointDate) {
 		this.taxPointDate = taxPointDate;
 		return this;
@@ -838,8 +840,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param taxPointDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setTaxPointDateAsLocalDate(LocalDate taxPointDate) {
+	public Invoice setTaxPointDate(LocalDate taxPointDate) {
 		return setTaxPointDate(DateConversion.toDate(taxPointDate));
 	}
 
@@ -1245,8 +1246,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param end last day of the delivery period, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setDetailedDeliveryPeriodAsLocalDate(LocalDate start, LocalDate end) {
+	public Invoice setDetailedDeliveryPeriod(LocalDate start, LocalDate end) {
 		return setDetailedDeliveryPeriod(DateConversion.toDate(start), DateConversion.toDate(end));
 	}
 
@@ -1256,6 +1256,7 @@ public class Invoice implements IExportableTransaction {
 		return detailedDeliveryDateStart;
 	}
 
+	@JsonSetter
 	public Invoice setDetailedDeliveryPeriodFrom(Date dt) {
 		detailedDeliveryDateStart = dt;
 		return this;
@@ -1267,8 +1268,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param dt the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setDetailedDeliveryPeriodFromAsLocalDate(LocalDate dt) {
+	public Invoice setDetailedDeliveryPeriodFrom(LocalDate dt) {
 		return setDetailedDeliveryPeriodFrom(DateConversion.toDate(dt));
 	}
 
@@ -1277,6 +1277,7 @@ public class Invoice implements IExportableTransaction {
 		return detailedDeliveryPeriodEnd;
 	}
 
+	@JsonSetter
 	public Invoice setDetailedDeliveryPeriodTo(Date dt) {
 		detailedDeliveryPeriodEnd = dt;
 		return this;
@@ -1288,8 +1289,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param dt the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setDetailedDeliveryPeriodToAsLocalDate(LocalDate dt) {
+	public Invoice setDetailedDeliveryPeriodTo(LocalDate dt) {
 		return setDetailedDeliveryPeriodTo(DateConversion.toDate(dt));
 	}
 
@@ -1521,6 +1521,7 @@ public class Invoice implements IExportableTransaction {
 	 * @return
 	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
+	@JsonSetter
 	public Invoice setDeliveryNoteReferencedDocumentDate(Date deliveryNoteReferencedDocumentDate) {
 		if (this.deliveryNoteReferencedDocument == null) {
 			this.deliveryNoteReferencedDocument = new ReferencedDocument();
@@ -1535,8 +1536,7 @@ public class Invoice implements IExportableTransaction {
 	 * @param deliveryNoteReferencedDocumentDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public Invoice setDeliveryNoteReferencedDocumentDateAsLocalDate(LocalDate deliveryNoteReferencedDocumentDate) {
+	public Invoice setDeliveryNoteReferencedDocumentDate(LocalDate deliveryNoteReferencedDocumentDate) {
 		return setDeliveryNoteReferencedDocumentDate(DateConversion.toDate(deliveryNoteReferencedDocumentDate));
 	}
 

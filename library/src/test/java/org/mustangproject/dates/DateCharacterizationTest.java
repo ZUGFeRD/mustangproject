@@ -584,7 +584,7 @@ class DateCharacterizationTest {
 			// with a due date getDueDate works, so the NPE below comes from the missing due date
 			assertEquals("20240102", withDueDate.getDueDate());
 			ZUGFeRDImporter importer = new ZUGFeRDImporter();
-			importer.setRawXML(export(zf2("EN16931"), basicDatesInvoice().setDueDate(null)));
+			importer.setRawXML(export(zf2("EN16931"), basicDatesInvoice().setDueDate((Date) null)));
 			assertThrows(NullPointerException.class, importer::getDueDate);
 		});
 	}

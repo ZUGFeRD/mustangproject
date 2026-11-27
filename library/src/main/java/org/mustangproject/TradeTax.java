@@ -1,6 +1,7 @@
 	package org.mustangproject;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import org.mustangproject.util.DateConversion;
 import java.time.LocalDate;
 import java.math.BigDecimal;
@@ -223,6 +224,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 	/**
 	 * @param taxPointDate the taxPointDate to set
 	 */
+	@JsonSetter
 	public T setTaxPointDate(Date taxPointDate) {
 		this.taxPointDate = taxPointDate;
 		return self();
@@ -234,8 +236,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 	 * @param taxPointDate the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public T setTaxPointDateAsLocalDate(LocalDate taxPointDate) {
+	public T setTaxPointDate(LocalDate taxPointDate) {
 		return setTaxPointDate(DateConversion.toDate(taxPointDate));
 	}
 

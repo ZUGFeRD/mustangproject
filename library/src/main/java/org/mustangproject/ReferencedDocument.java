@@ -3,6 +3,7 @@ package org.mustangproject;
 import org.mustangproject.util.DateConversion;
 import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
@@ -128,6 +129,7 @@ public class ReferencedDocument implements IReferencedDocument {
 	 *
 	 * @param formattedIssueDateTime as Date
 	 */
+	@JsonSetter
 	public ReferencedDocument setFormattedIssueDateTime(Date formattedIssueDateTime) {
 		this.formattedIssueDateTime = formattedIssueDateTime;
 		return this;
@@ -139,8 +141,7 @@ public class ReferencedDocument implements IReferencedDocument {
 	 * @param formattedIssueDateTime the day, may be null
 	 * @return fluent setter
 	 */
-	@JsonIgnore
-	public ReferencedDocument setFormattedIssueDateTimeAsLocalDate(LocalDate formattedIssueDateTime) {
+	public ReferencedDocument setFormattedIssueDateTime(LocalDate formattedIssueDateTime) {
 		return setFormattedIssueDateTime(DateConversion.toDate(formattedIssueDateTime));
 	}
 
