@@ -777,16 +777,15 @@ class DateCharacterizationTest {
 	}
 
 	@Test
-	void weekFormatMixesCalendarYearAndWeekNumber() throws Exception {
-		// CURRENT BEHAVIOUR: "yyyyww" combines the calendar year with the week number, so dates
-		// around New Year get the wrong year: 2024-12-30 is ISO week 1 of 2025, 2021-01-03 is
-		// ISO week 53 of 2020.
-		// Neither WEEK_OF_YEAR nor MONTH_OF_YEAR is used inside the library,
-		// so instead of fixing the pattern, both could be deprecated.
-		assertEquals("202401", inZoneAndLocale(UTC, Locale.GERMANY,
-			() -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(date(2024, 12, 30))));
-		assertEquals("202153", inZoneAndLocale(UTC, Locale.GERMANY,
-			() -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(date(2021, 1, 3))));
+	void weekFormatUsesIsoWeekAndWeekBasedYear() throws Exception {
+		// 2024-12-30 is ISO week 1 of 2025, 2021-01-03 is ISO week 53 of 2020: the year is the
+		// week based year, not the calendar year, in every locale
+		for (Locale locale : new Locale[] {Locale.GERMANY, Locale.US}) {
+			assertEquals("202501", inZoneAndLocale(UTC, locale,
+				() -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(date(2024, 12, 30))));
+			assertEquals("202053", inZoneAndLocale(UTC, locale,
+				() -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(date(2021, 1, 3))));
+		}
 	}
 
 	// ---------------------------------------------------------------- extreme zones: the calendar day must survive

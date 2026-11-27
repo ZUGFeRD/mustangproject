@@ -149,10 +149,11 @@ class LocalDateApiTest {
 	}
 
 	@Test
-	void weekFormatWithLocalDateIsLocaleDependentLikeTheDateBasedOne() throws Exception {
-		assertEquals("202053", inZoneAndLocale(UTC, Locale.GERMANY, () -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(LocalDate.of(2020, 12, 31))));
-		// CURRENT BEHAVIOUR (same as with Date): in the US the old year is combined with week 1 of the new one
-		assertEquals("202001", inZoneAndLocale(UTC, Locale.US, () -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(LocalDate.of(2020, 12, 31))));
+	void weekFormatWithLocalDateIsIsoWeekDateInEveryLocale() throws Exception {
+		for (Locale locale : new Locale[] {Locale.GERMANY, Locale.US}) {
+			assertEquals("202053", inZoneAndLocale(UTC, locale, () -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(LocalDate.of(2021, 1, 3))));
+			assertEquals("202501", inZoneAndLocale(UTC, locale, () -> ZUGFeRDDateFormat.WEEK_OF_YEAR.simpleFormat(LocalDate.of(2024, 12, 30))));
+		}
 	}
 
 	@Test
