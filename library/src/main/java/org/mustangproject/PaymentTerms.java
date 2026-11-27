@@ -1,6 +1,5 @@
 package org.mustangproject;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import org.mustangproject.util.DateConversion;
 import java.time.LocalDate;

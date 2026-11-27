@@ -79,6 +79,12 @@ class DateCharacterizationTest {
 	private static final String DELIVERY = "SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/";
 	private static final String SETTLEMENT = "SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/";
 
+	/** days around midnight, the DST switches of Europe and the US in 2026, and the year end */
+	private static final int[][] TRICKY_DAYS = {
+		{2026, 1, 1}, {2026, 3, 7}, {2026, 3, 8}, {2026, 3, 9}, {2026, 3, 28}, {2026, 3, 29}, {2026, 3, 30},
+		{2026, 10, 24}, {2026, 10, 25}, {2026, 10, 26}, {2026, 10, 31}, {2026, 11, 1}, {2026, 11, 2}, {2026, 12, 31}
+	};
+
 	/** the zones users run in, plus extreme ones: UTC+14, UTC-11, DST with a negative offset, a half hour offset */
 	static Stream<ZoneId> zones() {
 		return Stream.of(UTC, BERLIN, TimeZones.KIRITIMATI, TimeZones.PAGO_PAGO, TimeZones.LOS_ANGELES, TimeZones.KOLKATA);
@@ -789,12 +795,6 @@ class DateCharacterizationTest {
 	}
 
 	// ---------------------------------------------------------------- extreme zones: the calendar day must survive
-
-	/** days around midnight, the DST switches of Europe and the US in 2026, and the year end */
-	private static final int[][] TRICKY_DAYS = {
-		{2026, 1, 1}, {2026, 3, 7}, {2026, 3, 8}, {2026, 3, 9}, {2026, 3, 28}, {2026, 3, 29}, {2026, 3, 30},
-		{2026, 10, 24}, {2026, 10, 25}, {2026, 10, 26}, {2026, 10, 31}, {2026, 11, 1}, {2026, 11, 2}, {2026, 12, 31}
-	};
 
 	static Stream<Arguments> zonePairs() {
 		return zones().flatMap(from -> zones().map(to -> Arguments.of(from, to)));
