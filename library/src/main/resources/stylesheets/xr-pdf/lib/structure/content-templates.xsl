@@ -382,18 +382,29 @@
     </xsl:if>
   </xsl:template>
 
+  <!-- Apache FOP turns embedded-file: links into a JavaScript action and puts the
+       (URI-decoded) file name into a script string without escaping it
+       (GHSA-5mj9-cgm5-f5x2). The file name comes from the invoice, so it is reduced
+       to a whitelist of characters before it is used for the embedded file and the link. -->
+  <xsl:function name="xrv:safe-attachment-filename" as="xs:string">
+    <xsl:param name="name"/>
+    <xsl:variable name="safe" select="replace(string-join(for $n in $name return string($n), ' '), '[^A-Za-z0-9._\-]', '_')"/>
+    <xsl:sequence select="if ($safe = '') then 'attachment' else $safe"/>
+  </xsl:function>
+
   <xsl:template match="*|@*" mode="binary">
-    <xsl:param name="identifier"/>    
+    <xsl:param name="identifier"/>
+    <xsl:variable name="filename" select="xrv:safe-attachment-filename($identifier)"/>
     <fo:basic-link>
-      <xsl:attribute name="external-destination">url(embedded-file:<xsl:value-of select="encode-for-uri($identifier)"/>)</xsl:attribute>
-      <xsl:value-of select="$identifier"/>
+      <xsl:attribute name="external-destination">url(embedded-file:<xsl:value-of select="$filename"/>)</xsl:attribute>
+      <xsl:value-of select="$filename"/>
     </fo:basic-link>
   </xsl:template>
 
   <xsl:template match="*|@*" mode="binary-declaration">
-    <xsl:param name="identifier"/>   
+    <xsl:param name="identifier"/>
       <pdf:embedded-file>
-        <xsl:attribute name="filename"><xsl:value-of select="$identifier"/></xsl:attribute>
+        <xsl:attribute name="filename"><xsl:value-of select="xrv:safe-attachment-filename($identifier)"/></xsl:attribute>
         <xsl:attribute name="src">data:application/pdf;base64,<xsl:value-of select="normalize-space(.)"/></xsl:attribute>
       </pdf:embedded-file> 
   </xsl:template>

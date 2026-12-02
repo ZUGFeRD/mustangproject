@@ -1119,13 +1119,13 @@
                 </div>
                 <div class="boxzeile">
                   <div class="boxdaten legende">Verweis (z.B. Internetadresse):</div>
-                  <div title="BT-124" class="boxdaten wert"><a href="{xr:External_document_location}"><xsl:value-of select="xr:External_document_location"/></a></div>
+                  <div title="BT-124" class="boxdaten wert"><xsl:for-each select="xr:External_document_location"><xsl:choose><xsl:when test="matches(normalize-space(.), '^(https?://|mailto:)', 'i')"><a href="{normalize-space(.)}"><xsl:value-of select="."/></a></xsl:when><xsl:otherwise><xsl:value-of select="."/></xsl:otherwise></xsl:choose></xsl:for-each></div>
                 </div>
                 <div class="boxzeile">
                   <div class="boxdaten legende">Anhangsdokument:</div>
                   <div title="BT-125" class="boxdaten wert">
 		    <a href="#"
-		       onClick="downloadData('{xr:Supporting_document_reference}')">Öffnen</a>
+		       data-ref="{xr:Supporting_document_reference}" onClick="downloadData(this.getAttribute('data-ref'))">Öffnen</a>
 		  </div>
 		  <div id="{xr:Supporting_document_reference}"
 		       mimetype="{xr:Attached_document/@mime_code}"

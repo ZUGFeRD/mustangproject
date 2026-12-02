@@ -55,6 +55,108 @@ public class VisualizationTest extends ResourceCase {
 		this.runZUGFeRDVisualization(new ZUGFeRDVisualizer(), "factur-x.xml", "factur-x-vis.fr.html", Language.FR);
 	}
 
+	/*
+	 * Proof-of-concept invoices of GHSA-5mj9-cgm5-f5x2: an additional supporting document whose
+	 * reference (BT-122), external location (BT-124) and attachment file name try to break out
+	 * into script. CII is rendered by the extended visualization, UBL by the XRechnung stylesheets.
+	 */
+	private static final String PROBE_FILENAME_HTML = "a');alert('PROBE-FILE.html";
+	private static final String PROBE_FILENAME_PDF = "a&quot;});app.alert(&quot;PROBE-DQ&quot;);({x:&quot;.png";
+	/** PROBE_FILENAME_PDF reduced to [A-Za-z0-9._-] */
+	private static final String PROBE_FILENAME_SAFE = "a____app.alert__PROBE-DQ_____x__.png";
+	private static final String PROBE_ATTACHMENT = "PGh0bWw+PHNjcmlwdD5hbGVydCgnUFJPQkUtQVRUJyk8L3NjcmlwdD48L2h0bWw+";
+
+	private String ciiScriptInjectionProbe(String attachmentFilename) throws IOException {
+		String xml = Files.readString(getResourceAsFile("ZF252_Beispiele/3. EN16931/E01_1_Teilrechnung/E01_01_1_Teilrechnung.xml").toPath());
+		String probe = "<ram:AdditionalReferencedDocument>"
+			+ "<ram:IssuerAssignedID>DOC-1');alert('PROBE</ram:IssuerAssignedID>"
+			+ "<ram:URIID>javascript:alert('PROBE-LINK')</ram:URIID>"
+			+ "<ram:TypeCode>916</ram:TypeCode>"
+			+ "<ram:Name>Anlage &lt;script&gt;alert('PROBE-NAME')&lt;/script&gt;</ram:Name>"
+			+ "<ram:AttachmentBinaryObject mimeCode=\"text/html\" filename=\"" + attachmentFilename + "\">" + PROBE_ATTACHMENT + "</ram:AttachmentBinaryObject>"
+			+ "</ram:AdditionalReferencedDocument>";
+		assertTrue(xml.contains("</ram:ApplicableHeaderTradeAgreement>"));
+		return xml.replace("</ram:ApplicableHeaderTradeAgreement>", probe + "</ram:ApplicableHeaderTradeAgreement>");
+	}
+
+	private String ublScriptInjectionProbe(String attachmentFilename) throws IOException {
+		String xml = Files.readString(getResourceAsFile("ubl/01.01a-INVOICE.ubl.xml").toPath());
+		String probe = "<cac:AdditionalDocumentReference>"
+			+ "<cbc:ID>DOC-1');alert('PROBE</cbc:ID>"
+			+ "<cbc:DocumentDescription>Anlage &lt;script&gt;alert('PROBE-NAME')&lt;/script&gt;</cbc:DocumentDescription>"
+			+ "<cac:Attachment>"
+			+ "<cbc:EmbeddedDocumentBinaryObject mimeCode=\"text/html\" filename=\"" + attachmentFilename + "\">" + PROBE_ATTACHMENT + "</cbc:EmbeddedDocumentBinaryObject>"
+			+ "<cac:ExternalReference><cbc:URI>javascript:alert('PROBE-LINK')</cbc:URI></cac:ExternalReference>"
+			+ "</cac:Attachment>"
+			+ "</cac:AdditionalDocumentReference>";
+		assertTrue(xml.contains("<cac:AccountingSupplierParty>"));
+		return xml.replaceFirst("<cac:AccountingSupplierParty>", java.util.regex.Matcher.quoteReplacement(probe) + "<cac:AccountingSupplierParty>");
+	}
+
+	private String visualizeProbe(String xml, String outName) throws Exception {
+		String html = new ZUGFeRDVisualizer().visualize(new java.io.ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), Language.DE);
+		assertNotNull(html);
+		Files.write(Paths.get("./target/testout-" + outName), html.getBytes(StandardCharsets.UTF_8));
+		// BT-122 must not end up in JavaScript source
+		assertFalse(html.contains("alert('PROBE')\""), "BT-122 injected into an event handler");
+		// BT-124 must only become a link for http(s)/mailto
+		assertFalse(html.toLowerCase().replace(" ", "").contains("href=\"javascript:"), "BT-124 rendered as javascript: link");
+		assertTrue(html.contains("javascript:alert('PROBE-LINK')"), "BT-124 should still be shown as text");
+		return html;
+	}
+
+	/**
+	 * @return the JavaScript of all link actions in the PDF; asserts the attachment is embedded under its whitelisted name
+	 */
+	private java.util.List<String> pdfProbe(String xml, String outName, String expectedEmbeddedName) throws Exception {
+		byte[] pdf = new ZUGFeRDVisualizer().toPDF(xml, Language.DE);
+		assertNotNull(pdf);
+		Files.write(Paths.get("./target/testout-" + outName), pdf);
+		java.util.List<String> scripts = new java.util.ArrayList<>();
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			java.util.Set<String> embedded = doc.getDocumentCatalog().getNames().getEmbeddedFiles().getNames().keySet();
+			assertEquals(java.util.Set.of(expectedEmbeddedName), embedded, "embedded file should carry the whitelisted name");
+			for (org.apache.pdfbox.pdmodel.PDPage page : doc.getPages()) {
+				for (org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation annotation : page.getAnnotations()) {
+					if (annotation instanceof org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink) {
+						org.apache.pdfbox.pdmodel.interactive.action.PDAction action = ((org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink) annotation).getAction();
+						if (action instanceof org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript) {
+							scripts.add(((org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript) action).getAction());
+						}
+					}
+				}
+			}
+		}
+		return scripts;
+	}
+
+	@Test
+	public void testCIIHTMLVisualizationDoesNotInjectScript() throws Exception {
+		visualizeProbe(ciiScriptInjectionProbe(PROBE_FILENAME_HTML), "script-injection-probe-cii.de.html");
+	}
+
+	@Test
+	public void testUBLHTMLVisualizationDoesNotInjectScript() throws Exception {
+		String html = visualizeProbe(ublScriptInjectionProbe(PROBE_FILENAME_HTML), "script-injection-probe-ubl.de.html");
+		assertTrue(html.contains("onClick=\"downloadData(this.getAttribute('data-ref'))\""));
+	}
+
+	@Test
+	public void testCIIPDFVisualizationDoesNotInjectScript() throws Exception {
+		// the extended visualization embeds attachments but does not link them, so there must be no script at all
+		java.util.List<String> scripts = pdfProbe(ciiScriptInjectionProbe(PROBE_FILENAME_PDF), "script-injection-probe-cii.de.pdf", "1-" + PROBE_FILENAME_SAFE);
+		assertEquals(java.util.List.of(), scripts);
+	}
+
+	@Test
+	public void testUBLPDFVisualizationDoesNotInjectScript() throws Exception {
+		java.util.List<String> scripts = pdfProbe(ublScriptInjectionProbe(PROBE_FILENAME_PDF), "script-injection-probe-ubl.de.pdf", PROBE_FILENAME_SAFE);
+		assertEquals(1, scripts.size(), "expected exactly one attachment link: " + scripts);
+		String js = scripts.get(0);
+		assertTrue(js.contains("cName:\"" + PROBE_FILENAME_SAFE + "\""), "unexpected script: " + js);
+		assertEquals(2, js.chars().filter(c -> c == '"').count(), "file name broke out of the script string: " + js);
+	}
+
 	@Test
 	public void testCIIVisualizationExtended() {
 		this.runZUGFeRDVisualization(new ZUGFeRDVisualizer(), "factur-x-extended.xml", "factur-x-vis-extended.de.html", Language.DE);
