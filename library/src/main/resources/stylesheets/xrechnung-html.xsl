@@ -5,6 +5,8 @@
   xmlns:xr="urn:ce.eu:en16931:2017:xoev-de:kosit:standard:xrechnung-1"
   xmlns:xrv="http://www.example.org/XRechnung-Viewer">
 
+  <xsl:include href="attachment-functions.xsl"/>
+
   <xsl:output indent="yes" method="html" encoding="UTF-8" />
 
   <xsl:decimal-format name="decimal" decimal-separator="," grouping-separator="." NaN="" />
@@ -1124,14 +1126,14 @@
                 <div class="boxzeile">
                   <div class="boxdaten legende">Anhangsdokument:</div>
                   <div title="BT-125" class="boxdaten wert">
-		    <a href="#"
-		       data-ref="{xr:Supporting_document_reference}" onClick="downloadData(this.getAttribute('data-ref'))">Öffnen</a>
+		    <xsl:if test="xrv:attachment-mime(xr:Attached_document/@mime_code) != '' and normalize-space(xr:Attached_document) != ''"><a href="#"
+		       data-ref="{xr:Supporting_document_reference}" onClick="downloadData(this.getAttribute('data-ref'))">Öffnen</a></xsl:if>
 		  </div>
-		  <div id="{xr:Supporting_document_reference}"
-		       mimetype="{xr:Attached_document/@mime_code}"
-		       filename="{xr:Attached_document/@filename}"
+		  <xsl:if test="xrv:attachment-mime(xr:Attached_document/@mime_code) != '' and normalize-space(xr:Attached_document) != ''"><div id="{xr:Supporting_document_reference}"
+		       mimetype="{xrv:attachment-mime(xr:Attached_document/@mime_code)}"
+		       filename="{xrv:attachment-filename(xr:Attached_document/@filename, xr:Attached_document/@mime_code)}"
 		       style="display:none;"
-		       ><xsl:value-of select="xr:Attached_document"/></div>
+		       ><xsl:value-of select="xr:Attached_document"/></div></xsl:if>
 
                 </div>
                 <div class="boxzeile">

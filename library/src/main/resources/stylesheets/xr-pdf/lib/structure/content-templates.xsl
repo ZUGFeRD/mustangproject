@@ -382,31 +382,36 @@
     </xsl:if>
   </xsl:template>
 
-  <!-- Apache FOP turns embedded-file: links into a JavaScript action and puts the
-       (URI-decoded) file name into a script string without escaping it
-       (GHSA-5mj9-cgm5-f5x2). The file name comes from the invoice, so it is reduced
-       to a whitelist of characters before it is used for the embedded file and the link. -->
-  <xsl:function name="xrv:safe-attachment-filename" as="xs:string">
-    <xsl:param name="name"/>
-    <xsl:variable name="safe" select="replace(string-join(for $n in $name return string($n), ' '), '[^A-Za-z0-9._\-]', '_')"/>
-    <xsl:sequence select="if ($safe = '') then 'attachment' else $safe"/>
-  </xsl:function>
-
+  <!-- Attachments: only permitted MIME types are embedded and linked, and the file name
+       is reduced to a whitelist of characters with a matching extension, see
+       attachment-functions.xsl (GHSA-5mj9-cgm5-f5x2: Apache FOP turns embedded-file: links
+       into a JavaScript action and puts the URI-decoded file name into a script string
+       without escaping it). -->
   <xsl:template match="*|@*" mode="binary">
     <xsl:param name="identifier"/>
-    <xsl:variable name="filename" select="xrv:safe-attachment-filename($identifier)"/>
-    <fo:basic-link>
-      <xsl:attribute name="external-destination">url(embedded-file:<xsl:value-of select="$filename"/>)</xsl:attribute>
-      <xsl:value-of select="$filename"/>
-    </fo:basic-link>
+    <xsl:variable name="filename" select="xrv:attachment-filename($identifier, @mime_code)"/>
+    <xsl:choose>
+      <xsl:when test="xrv:attachment-mime(@mime_code) != '' and normalize-space(.) != ''">
+        <fo:basic-link>
+          <xsl:attribute name="external-destination">url(embedded-file:<xsl:value-of select="$filename"/>)</xsl:attribute>
+          <xsl:value-of select="$filename"/>
+        </fo:basic-link>
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:value-of select="$filename"/>
+      </xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <xsl:template match="*|@*" mode="binary-declaration">
     <xsl:param name="identifier"/>
+    <xsl:variable name="mime" select="xrv:attachment-mime(@mime_code)"/>
+    <xsl:if test="$mime != '' and normalize-space(.) != ''">
       <pdf:embedded-file>
-        <xsl:attribute name="filename"><xsl:value-of select="xrv:safe-attachment-filename($identifier)"/></xsl:attribute>
-        <xsl:attribute name="src">data:application/pdf;base64,<xsl:value-of select="normalize-space(.)"/></xsl:attribute>
-      </pdf:embedded-file> 
+        <xsl:attribute name="filename"><xsl:value-of select="xrv:attachment-filename($identifier, @mime_code)"/></xsl:attribute>
+        <xsl:attribute name="src">data:<xsl:value-of select="$mime"/>;base64,<xsl:value-of select="normalize-space(.)"/></xsl:attribute>
+      </pdf:embedded-file>
+    </xsl:if>
   </xsl:template>
 
   <!-- ==========================================================================

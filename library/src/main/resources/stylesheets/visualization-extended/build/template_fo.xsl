@@ -217,11 +217,15 @@
         </x:xmpmeta>
         <xsl:for-each select="//ram:AttachmentBinaryObject[normalize-space(.) != '']">
           <xsl:variable name="fn"><xsl:call-template name="attName"/></xsl:variable>
-          <pdf:embedded-file filename="{$fn}" src="url('data:{normalize-space(@mimeCode)};base64,{translate(.,' &#9;&#10;&#13;','')}')">
+          <xsl:variable name="mt"><xsl:call-template name="attMime"/></xsl:variable>
+          <!-- nur zulässige Dateitypen werden eingebettet -->
+          <xsl:if test="$mt != ''">
+          <pdf:embedded-file filename="{$fn}" src="url('data:{$mt};base64,{translate(.,' &#9;&#10;&#13;','')}')">
             <xsl:if test="../ram:Name | ../ram:IssuerAssignedID">
               <xsl:attribute name="description"><xsl:value-of select="normalize-space((../ram:Name | ../ram:IssuerAssignedID)[1])"/></xsl:attribute>
             </xsl:if>
           </pdf:embedded-file>
+          </xsl:if>
         </xsl:for-each>
       </fo:declarations>
       <fo:page-sequence master-reference="A4">
@@ -1295,24 +1299,6 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- Dateiname einer eingebetteten Anlage (eindeutig). Der Name stammt aus der Rechnung
-       und wird auf eine Positivliste von Zeichen [A-Za-z0-9._-] reduziert, alle anderen
-       Zeichen werden zu "_" (GHSA-5mj9-cgm5-f5x2: FOP übernimmt Anlagennamen ungeschützt
-       in JavaScript). Geänderte Namen erhalten die laufende Nummer als Präfix, damit sie
-       eindeutig bleiben. -->
-  <xsl:template name="attName">
-    <xsl:variable name="f" select="normalize-space(@filename)"/>
-    <xsl:variable name="ok" select="'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-'"/>
-    <xsl:variable name="bad" select="translate($f, $ok, '')"/>
-    <xsl:variable name="safe" select="translate($f, $bad, substring('________________________________________________________________________________________________________________________________', 1, string-length($bad)))"/>
-    <xsl:variable name="i" select="count(preceding::ram:AttachmentBinaryObject[normalize-space(.) != '']) + 1"/>
-    <xsl:choose>
-      <xsl:when test="$f = ''"><xsl:value-of select="concat('attachment-',$i)"/></xsl:when>
-      <xsl:when test="$safe != $f or preceding::ram:AttachmentBinaryObject[normalize-space(.) != ''][normalize-space(@filename) = $f]"><xsl:value-of select="concat($i,'-',$safe)"/></xsl:when>
-      <xsl:otherwise><xsl:value-of select="$f"/></xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
   <!-- ================================================================== -->
   <!--  Generische Darstellung (vollständig, schemagesteuert)              -->
   <!-- ================================================================== -->
@@ -1429,7 +1415,16 @@
 
   <xsl:template name="attachment">
     <xsl:variable name="fn"><xsl:call-template name="attName"/></xsl:variable>
+    <xsl:variable name="mt"><xsl:call-template name="attMime"/></xsl:variable>
     <xsl:choose>
+      <xsl:when test="normalize-space(.) != '' and $mt = ''">
+        <xsl:value-of select="$fn"/>
+        <fo:inline color="{$cMuted}" font-size="0.92em">
+          <xsl:text> (</xsl:text><xsl:value-of select="@mimeCode"/><xsl:text>, </xsl:text>
+          <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.blocked'"/></xsl:call-template>
+          <xsl:text>)</xsl:text>
+        </fo:inline>
+      </xsl:when>
       <xsl:when test="normalize-space(.) != ''">
         <!-- kein Link: FOP setzt Verweise auf eingebettete Dateien als JavaScript-Aktion um (in PDF/A unzulässig) -->
         <fo:inline font-weight="700">
