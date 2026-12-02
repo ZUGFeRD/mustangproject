@@ -100,6 +100,7 @@ public class ZF2PushTest extends ResourceCase {
 	private static final String TARGET_EXTENDED_XML = "./target/testout-Extended_fremdwaehrung.xml";
 	private static final String TARGET_LINETOTAL_4DECIMALS_XML = "./target/testout-line-total-4-decimals.xml";
 	private static final String TARGET_TAX_EXEMPTION = "./target/testout-ZF2PushTaxExemption.pdf";
+	private static final String TARGET_TAX_ROUNDING = "./target/testout-ZF2PushTaxRounding.pdf";
 
 	@Test
 	public void testPushExport() {
@@ -120,7 +121,8 @@ public class ZF2PushTest extends ResourceCase {
 			ze.load(SOURCE_PDF);
 			ze.setProducer("My Application").setCreator(System.getProperty("user.name")).setZUGFeRDVersion(2);
 			ze.setTransaction(new Invoice().setDueDate(sdf.parse("2020-12-12")).setIssueDate(sdf.parse("2020-11-21")).setDeliveryDate(sdf.parse("2020-11-10")).setTaxPointDate(sdf.parse("2020-11-09"))
-				.setSender(new TradeParty(orgname, "Ecke 12", "12345", "Stadthausen", "DE").addBankDetails(new BankDetails("DE88200800000970375700", "COBADEFFXXX").setAccountName("Max Mustermann")).addVATID("DE136695976"))
+				.setSender(new TradeParty(orgname, "Ecke 12", "12345", "Stadthausen", "DE").addBankDetails(new BankDetails("DE88200800000970375700", "COBADEFFXXX").setAccountName("Max Mustermann")).addVATID("DE136695976")
+					.setContact(new Contact("Franz Müller", "01779999999", "franz@mueller.de")))
 				.setRecipient(new TradeParty("Theodor Est", "Bahnstr. 42", "88802", "Spielkreis", "DE")
 					.setContact(new Contact("Ingmar N. Fo", "(555) 23 78-23", "info@localhost.local")).setID("2"))
 				.setNumber(number)
@@ -152,6 +154,8 @@ public class ZF2PushTest extends ResourceCase {
 		assertTrue(zi.getUTF8().contains("Max Mustermann")); //account holder
 		assertTrue(zi.getUTF8().contains("DueDateDateTime"));
 		assertTrue(zi.getUTF8().contains("20201212"));
+
+		assertTrue(zi.getUTF8().contains("Franz Müller")); // seller contact
 
 		assertTrue(zi.getUTF8().contains("<rsm:CrossIndustryInvoice"));
 
@@ -1545,6 +1549,49 @@ public class ZF2PushTest extends ResourceCase {
 			writer.close();
 		} catch (IOException e) {
 			e.printStackTrace();
+		}
+	}
+
+	@Test
+	public void testTaxRounding() {
+		String orgname = "Test company";
+		String number = "123";
+		String priceStr = "18.70";
+		BigDecimal price = new BigDecimal(priceStr);
+		BigDecimal qty = new BigDecimal("19.14");
+		try (ZUGFeRDExporterFromA1 ze = new ZUGFeRDExporterFromA1()) {
+			InputStream SOURCE_PDF = this.getClass().getResourceAsStream("/MustangGnuaccountingBeispielRE-20170509_505blanko.pdf");
+			ze.ignorePDFAErrors().load(SOURCE_PDF);
+			ze.setProducer("My Application").setCreator(System.getProperty("user.name")).setZUGFeRDVersion(2).setProfile("EXTENDED");
+			Invoice i = new Invoice().setIssueDate(new Date()).setDueDate(new Date()).setDetailedDeliveryPeriod(new Date(), new Date()).setDeliveryDate(new Date())
+				.setSender(new TradeParty(orgname, "teststr", "55232", "teststadt", "DE").addTaxID("4711").addVATID("DE0815")
+						.addDebitDetails(new DirectDebit("DE887115257006200XXXXX", "XY90012")))
+				.setRecipient(new TradeParty("Franz Müller", "teststr.12", "55232", "Entenhausen", "DE").addVATID("DE0815"))
+				.setNumber(number)
+				.setDeliveryNoteReferencedDocument(new ReferencedDocument("0815").setFormattedIssueDateTime(new SimpleDateFormat("dd.MM.yyyy").parse("01.04.2016")))
+				.addItem(new Item(new Product("Testprodukt", "", "H87", new BigDecimal(19)), price, qty));
+			try {
+				ze.setTransaction(i);
+			} catch ( IllegalStateException e ) {
+				i.getSender().getDebitDetails().remove(1);
+				ze.setTransaction(i);
+			}
+			String theXML = new String(ze.getProvider().getXML(), StandardCharsets.UTF_8);
+			assertTrue(theXML.contains("<rsm:CrossIndustryInvoice"));
+			assertTrue(theXML.contains("<ram:CalculatedAmount>68.00</ram:CalculatedAmount>"));
+			assertTrue(theXML.contains("<ram:TaxTotalAmount currencyID=\"EUR\">68.00</ram:TaxTotalAmount>"));
+
+			try {
+				BufferedWriter writer = Files.newBufferedWriter(Paths.get(TARGET_TAX_ROUNDING));
+				writer.write(theXML);
+				writer.close();
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+		} catch (IOException e) {
+			fail("IOException should not be raised");
+		} catch (ParseException e) {
+			fail("ParseException should not be raised");
 		}
 	}
 }
