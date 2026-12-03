@@ -1,6 +1,17 @@
-- 1338
-- 1341
-- 1345
+2.28.0
+=======
+
+- #1331 new CII visualization
+- #1338 Nullpointer in ZugferdInvoiceImporter
+- #1341 Also allow BaseAmount in CashDiscount
+- #1345 allow to deserialize (i.e., read from JSON) additional references per item
+- GHSA-5mj9-cgm5-f5x2 security fix visualization
+- #779 Title in properties not copied from pdf input to output
+- #1328 Add option to fail validation on warnings
+- #1366 Tax Validation Error
+- #1361 Invalid CII XML element order when serializing DefinedTradeContact
+- #1367 Support ZUGFeRD 2.6
+- #1337 Add comprehensive tests to pin current date/time handling
 
 2.27.0
 =======

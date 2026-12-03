@@ -50,11 +50,6 @@ public class VisualizationTest extends ResourceCase {
 	private static final String TARGET_PDF_UBL = "./target/testout-Visualization-ubl.pdf";
 	private static final String TARGET_PDF_UBL_CREDIT_NOTE = "./target/testout-Visualization-ubl-credit-note.pdf";
 
-	@Test
-	public void testCIIVisualizationBasic() {
-		this.runZUGFeRDVisualization(new ZUGFeRDVisualizer(), "factur-x.xml", "factur-x-vis.fr.html", Language.FR);
-	}
-
 	/*
 	 * Proof-of-concept invoices of GHSA-5mj9-cgm5-f5x2: an additional supporting document whose
 	 * reference (BT-122), external location (BT-124) and attachment file name try to break out
@@ -71,6 +66,11 @@ public class VisualizationTest extends ResourceCase {
 	/** base64 of an HTML page running alert('PROBE-ATT') */
 	private static final String PROBE_ATTACHMENT = "PGh0bWw+PHNjcmlwdD5hbGVydCgnUFJPQkUtQVRUJyk8L3NjcmlwdD48L2h0bWw+";
 	private static final String BLOCKED_DE = "nicht angeboten: Dateityp nicht zulässig";
+
+	@Test
+	public void testCIIVisualizationBasic() {
+		this.runZUGFeRDVisualization(new ZUGFeRDVisualizer(), "factur-x.xml", "factur-x-vis.fr.html", Language.FR);
+	}
 
 	private String ciiScriptInjectionProbe(String mimeCode, String attachmentFilename) throws IOException {
 		String xml = Files.readString(getResourceAsFile("ZF252_Beispiele/3. EN16931/E01_1_Teilrechnung/E01_01_1_Teilrechnung.xml").toPath());
