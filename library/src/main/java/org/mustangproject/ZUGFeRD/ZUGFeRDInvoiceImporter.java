@@ -188,13 +188,18 @@ public class ZUGFeRDInvoiceImporter {
 				final PDDocumentNameDictionary names = new PDDocumentNameDictionary(doc.getDocumentCatalog());
 				//start
 
+				// the absence of a document catalog doesn't mean, that there aren't any attached files...
+				/*
 				if (doc.getDocumentCatalog() == null || doc.getDocumentCatalog().getMetadata() == null) {
 					LOGGER.info("no-xmlpart");
 					return;
 				}
+				*/
 
-				try (InputStream XMP = doc.getDocumentCatalog().getMetadata().exportXMPMetadata()) {
-					xmpString = new String(XMLTools.getBytesFromStream(XMP), StandardCharsets.UTF_8);
+				if (doc.getDocumentCatalog() != null && doc.getDocumentCatalog().getMetadata() != null) {
+					try (InputStream XMP = doc.getDocumentCatalog().getMetadata().exportXMPMetadata()) {
+						xmpString = new String(XMLTools.getBytesFromStream(XMP), StandardCharsets.UTF_8);
+					}
 				}
 
 				final PDEmbeddedFilesNameTreeNode etn = names.getEmbeddedFiles();
