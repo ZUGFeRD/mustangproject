@@ -252,6 +252,27 @@ public class ZF2ZInvoiceImporterTest extends ResourceCase {
 
 
 	@Test
+	public void testDecimalImport() throws IOException {
+		File XMLinputFile = getResourceAsFile("factur-x-invalid-decimal.xml");
+
+		boolean hasExceptions = false;
+		CalculatedInvoice invoice = new CalculatedInvoice();
+		try {
+			InputStream is = Files.newInputStream(XMLinputFile.toPath(), StandardOpenOption.READ);
+			ZUGFeRDInvoiceImporter zii = new ZUGFeRDInvoiceImporter();
+			zii.doIgnoreCalculationErrors();
+			zii.setInputStream(is);
+			zii.extractInto(invoice);
+		} catch (XPathExpressionException | ParseException e) {
+			hasExceptions = true;
+		}
+		assertFalse(hasExceptions);
+		// we know this particular file is invalid, but we still need imported what we can get
+		// Reading ZUGFeRD
+	}
+
+
+	@Test
 	public void testBT17InvoiceImport() throws IOException {
 		boolean hasExceptions = false;
 		Invoice invoice = null;

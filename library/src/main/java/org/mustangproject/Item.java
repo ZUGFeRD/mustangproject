@@ -246,7 +246,7 @@ public class Item implements IZUGFeRDExportableItem {
 		itemMap.getAsNodeMap("SpecifiedLineTradeDelivery", "SpecifiedSupplyChainTradeDelivery")
 			.flatMap(icnm -> icnm.getNode("BilledQuantity", "RequestedQuantity", "DespatchedQuantity"))
 			.ifPresent(bq -> {
-				setQuantity(new BigDecimal(bq.getTextContent().trim()));
+				setQuantity(XMLTools.tryBigDecimal(bq.getTextContent().trim()));
 				if (bq.hasAttributes()) {
 					Node unitAttr = bq.getAttributes().getNamedItem("unitCode");
 					if (unitAttr != null) {

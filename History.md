@@ -12,6 +12,8 @@
 - #1361 Invalid CII XML element order when serializing DefinedTradeContact
 - #1367 Support ZUGFeRD 2.6
 - #1337 Add comprehensive tests to pin current date/time handling
+- #1159 A single malformed decimal field aborts the entire invoice import
+
 
 2.27.0
 =======
