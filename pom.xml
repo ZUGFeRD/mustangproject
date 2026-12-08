@@ -65,12 +65,13 @@
 
         <version.ch.qos.logback>1.5.18</version.ch.qos.logback><!-- from 1.5.16 -->
         <version.com.fasterxml.jackson.core>2.22.1</version.com.fasterxml.jackson.core><!-- from 2.17.3, fixes CVE-2026-54512/CVE-2026-54513, issue #1167 -->
-        <version.com.helger.en16931-cii2ubl>2.3.1</version.com.helger.en16931-cii2ubl><!-- from 2.3.0 -->
-        <version.com.helger.schematron>8.0.6</version.com.helger.schematron><!-- from 8.0.0 -->
+        <version.com.helger.commons>12.5.3</version.com.helger.commons>
+        <version.com.helger.en16931-cii2ubl>4.0.3</version.com.helger.en16931-cii2ubl>
+        <version.com.helger.schematron>10.3.1</version.com.helger.schematron>
         <version.commons-cli>1.10.0</version.commons-cli><!-- from 1.8.0 -->
         <version.commons-io>2.20.0</version.commons-io><!-- from 2.16.1 -->
         <version.jakarta.xml.bind>4.0.2</version.jakarta.xml.bind>
-        <version.net.sf.saxon>12.8</version.net.sf.saxon><!-- from 12.4 -->
+        <version.net.sf.saxon>12.10</version.net.sf.saxon>
         <version.org.apache.pdfbox>3.0.7</version.org.apache.pdfbox>
         <version.org.apache.xmlgraphics>2.11</version.org.apache.xmlgraphics><!-- from 2.10 -->
         <version.org.codehaus.janino>3.1.12</version.org.codehaus.janino><!-- from 3.1.7 -->
@@ -82,6 +83,19 @@
         <version.org.verapdf>1.26.5</version.org.verapdf><!-- from 1.26.2 -->
         <version.org.xmlunit>2.10.3</version.org.xmlunit><!-- from 2.10.0 -->
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- The converter and validator share these libraries at runtime. -->
+            <dependency>
+                <groupId>com.helger.commons</groupId>
+                <artifactId>ph-commons-parent-pom</artifactId>
+                <version>${version.com.helger.commons}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <pluginManagement>

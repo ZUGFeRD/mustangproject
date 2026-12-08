@@ -579,7 +579,7 @@ public class XMLValidator extends Validator {
 	 */
 	public void validateSchematron(String xml, String xsltFilename, int section, ESeverity defaultSeverity) throws IrrecoverableValidationError {
 		ISchematronResource aResSCH = null;
-		aResSCH = SchematronResourceXSLT.fromClassPath(xsltFilename);
+		aResSCH = SchematronResourceXSLT.builderFromClassPath(xsltFilename).build();
 
 		if (aResSCH != null) {
 			if (!aResSCH.isValidSchematron()) {
