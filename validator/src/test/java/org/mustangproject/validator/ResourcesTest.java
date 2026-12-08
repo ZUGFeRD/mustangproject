@@ -21,6 +21,8 @@ import java.util.concurrent.Executors;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
 /***
  * tests handling of resources, i.e. memory leaks etc
  */
@@ -213,6 +215,7 @@ public class ResourcesTest {
 
 	@Test
 	void test() throws Exception {
+		assumeTrue(Files.isDirectory(Paths.get(FILE_SOURCE)), "Local PDF corpus is unavailable");
 		forceGc();
 		long baseline = countLoaders(RHINO_LOADER);
 		System.out.println("baseline Rhino loaders = " + baseline);

@@ -25,6 +25,7 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.ParseException;
 import java.util.Date;
@@ -32,6 +33,8 @@ import java.util.Date;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.mustangproject.ReferencedDocument;
+import org.mustangproject.XMLTools;
 import org.mustangproject.BankDetails;
 import org.mustangproject.CII.CIIToUBL;
 import org.mustangproject.Contact;
@@ -41,9 +44,63 @@ import org.mustangproject.Product;
 import org.mustangproject.TradeParty;
 
 import javax.xml.xpath.XPathExpressionException;
+import javax.xml.xpath.XPathFactory;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class UBLTest extends ResourceCase {
 	final String TARGET_XML = "./target/testout-1Lieferschein.xml";
+
+	public void testConvertsXRechnungCreditNote() throws Exception {
+		Path conversionDirectory = Files.createTempDirectory("mustang-credit-note-");
+		Path input = writeXRechnungCreditNote(conversionDirectory, false);
+		Path output = conversionDirectory.resolve("credit-note.ubl.xml");
+
+		new CIIToUBL().convert(input.toFile(), output.toFile());
+
+		var ubl = XMLTools.getDocumentBuilder(true).parse(output.toFile());
+		var xpath = XPathFactory.newInstance().newXPath();
+		assertEquals("CreditNote", ubl.getDocumentElement().getLocalName());
+		assertEquals("", xpath.evaluate("/*/*[local-name()='DueDate']", ubl));
+		assertEquals("2026-01-31", xpath.evaluate("/*/*[local-name()='PaymentMeans']/*[local-name()='PaymentDueDate']", ubl));
+		assertEquals("INV-1", xpath.evaluate("/*/*[local-name()='BillingReference']/*[local-name()='InvoiceDocumentReference']/*[local-name()='ID']", ubl));
+		assertEquals("2026-01-10", xpath.evaluate("/*/*[local-name()='Delivery']/*[local-name()='ActualDeliveryDate']", ubl));
+	}
+
+	public void testReportsMultipleXRechnungPrecedingInvoices() throws IOException {
+		Path conversionDirectory = Files.createTempDirectory("mustang-credit-note-");
+		Path input = writeXRechnungCreditNote(conversionDirectory, true);
+		Path output = conversionDirectory.resolve("credit-note.ubl.xml");
+
+		IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+				() -> new CIIToUBL().convert(input.toFile(), output.toFile()));
+
+		assertTrue(error.getMessage(), error.getMessage().contains("XRechnung CII allows only one preceding invoice reference"));
+		assertFalse(Files.exists(output));
+	}
+
+	private Path writeXRechnungCreditNote(Path conversionDirectory, boolean multipleReferences) throws IOException {
+		Invoice creditNote = new Invoice()
+				.setDocumentCode("381")
+				.setNumber("CN-1")
+				.setIssueDate(java.sql.Date.valueOf("2026-01-15"))
+				.setDueDate(java.sql.Date.valueOf("2026-01-31"))
+				.setDeliveryDate(java.sql.Date.valueOf("2026-01-10"))
+				.setSender(new TradeParty("Test Supplier", "Teststr. 1", "55232", "Alzey", "DE")
+						.addVATID("DE123456789").addBankDetails(new BankDetails("DE12500105170648489890", "COBADEFXXX")))
+				.setRecipient(new TradeParty("Test Buyer", "Teststr. 2", "55232", "Alzey", "DE"))
+				.setReferenceNumber("991-01484-64")
+				.addItem(new Item(new Product("Test Product", "", "C62", new BigDecimal("19")),
+						new BigDecimal("10.00"), BigDecimal.ONE))
+				.addInvoiceReferencedDocument(new ReferencedDocument("INV-1"));
+		if (multipleReferences) {
+			creditNote.addInvoiceReferencedDocument(new ReferencedDocument("INV-2"));
+		}
+		ZUGFeRD2PullProvider provider = new ZUGFeRD2PullProvider();
+		provider.setProfile(Profiles.getByName("XRechnung"));
+		provider.generateXML(creditNote);
+		return Files.write(conversionDirectory.resolve("credit-note.cii.xml"), provider.getXML());
+	}
 
   public UBLTest() {
   }

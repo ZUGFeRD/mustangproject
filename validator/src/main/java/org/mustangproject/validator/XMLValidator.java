@@ -36,8 +36,6 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
 import com.helger.schematron.ISchematronResource;
-import com.helger.schematron.svrl.SVRLMarshaller;
-import com.helger.schematron.svrl.jaxb.SchematronOutputType;
 import com.helger.schematron.xslt.SchematronResourceXSLT;
 
 
@@ -586,15 +584,12 @@ public class XMLValidator extends Validator {
 				throw new IllegalArgumentException(xsltFilename + " is invalid Schematron!");
 			}
 
-			final SchematronOutputType sout;
+			final Document SVRLReport;
 			try {
-				sout = aResSCH
-					.applySchematronValidationToSVRL(new StreamSource(new StringReader(xml)));
+				SVRLReport = aResSCH.applySchematronValidation(new StreamSource(new StringReader(xml)));
 			} catch (final Exception e) {
 				throw new IrrecoverableValidationError(e.getMessage());
 			}
-			// SVRLHelper.getAllFailedAssertions (sout);
-			Document SVRLReport = new SVRLMarshaller().getAsDocument(sout);
 			XPath xPath = XPathFactory.newInstance().newXPath();
 			String expression = "//*[local-name() = 'failed-assert']";
 			NodeList failedAsserts = null;
