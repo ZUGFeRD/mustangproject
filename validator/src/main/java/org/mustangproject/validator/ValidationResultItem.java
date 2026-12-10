@@ -22,24 +22,45 @@ public class ValidationResultItem {
 	private EPart part;
 	private XMLTools xt;
 
+	/**
+	 * creates a finding
+	 * @param sev the severity
+	 * @param msg the message
+	 */
 	public ValidationResultItem(ESeverity sev, String msg) {
 		setSeverity(sev);
 		setMessage(msg);
 		xt = new XMLTools();
 	}
+	/**
+	 * @param msg the message of the finding
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setMessage(String msg) {
 		message = msg;
 		return this;
 	}
 
+	/**
+	 * @param sec the section, i.e. the error type code, of the finding
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setSection(int sec) {
 		section = sec;
 		return this;
 	}
+	/**
+	 * @param loc the location of the finding, usually an XPath
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setLocation(String loc) {
 		location = loc;
 		return this;
 	}
+	/**
+	 * @param loc the part of the file the finding refers to, e.g. the PDF or the XML
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setPart(EPart loc) {
 		part = loc;
 		return this;
@@ -47,16 +68,28 @@ public class ValidationResultItem {
 	public EPart getPart() {
 		return part;
 	}
+	/**
+	 * @param sev the severity of the finding
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setSeverity(ESeverity sev) {
 		severity = sev;
 		return this;
 	}
+	/**
+	 * @param stack the stack trace of the exception causing the finding
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setStacktrace(String stack) {
 		stacktrace = stack;
 		return this;
 	}
 
 
+	/**
+	 * @return the finding as XML element of the validation report, its name is the severity (error, exception,
+	 * warning or notice). Marks the item as output, see {@link #getXMLOnce()}.
+	 */
 	public String getXML() {
 		String tagname = "error";
 		if (severity == ESeverity.exception) {
@@ -84,6 +117,9 @@ public class ValidationResultItem {
 		return "<" + tagname + additionalAttributes + ">" + xt.escapeElementEntities(message + additionalContents) + "</" + tagname + ">";
 	}
 
+	/**
+	 * @return the finding as XML like {@link #getXML()}, or an empty string if it has already been output
+	 */
 	public String getXMLOnce() {
 		if (!hasBeenOutputted) {
 			return getXML();
@@ -92,6 +128,10 @@ public class ValidationResultItem {
 		}
 	}
 
+	/**
+	 * @param test the test of the rule which failed, e.g. the Schematron test expression
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setCriterion(String test) {
 		 criterion = test;
 		 return this;
@@ -100,6 +140,10 @@ public class ValidationResultItem {
 		return severity;
 	}
 
+	/**
+	 * @param id the ID of the rule which failed, e.g. BR-01
+	 * @return this item, for a fluent interface
+	 */
 	public ValidationResultItem setID(String id) {
 		this.id = id;
 		return this;

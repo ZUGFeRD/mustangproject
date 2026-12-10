@@ -56,6 +56,10 @@ public class FileChecker {
 		}
 	}
 
+	/**
+	 * checks whether the file is a ZUGFeRD/Factur-X PDF and, if so, counts it including its amount
+	 * @return true if the file contains a parsable ZUGFeRD/Factur-X invoice
+	 */
 	public boolean checkForZUGFeRD() {
 		if (!isPDF && !thisRun.shallIgnoreFileExt()) {
 			return false;

@@ -37,7 +37,13 @@ import org.mustangproject.XMLTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * renders the XML report of the validator as PDF
+ */
 public class ValidationLogVisualizer {
+	/**
+	 * the language of the rendering
+	 */
 	public enum Language {
 		EN,
 		FR,
@@ -52,6 +58,9 @@ public class ValidationLogVisualizer {
 	private Templates mXsltPDFTemplate;
 
 
+	/**
+	 * creates a visualizer
+	 */
 	public ValidationLogVisualizer() {
 		mFactory = XMLTools.getTransformerFactory();
 		mFactory.setURIResolver(new ValidationLogVisualizer.ClasspathResourceURIResolver());
@@ -87,6 +96,10 @@ public class ValidationLogVisualizer {
 		return baos.toString(StandardCharsets.UTF_8);
 	}
 
+	/**
+	 * @param xmlLogfileContent the XML report of the validator
+	 * @return the report rendered as PDF
+	 */
 	@SuppressWarnings("unchecked")
 	public byte[] createPDFBytes(String xmlLogfileContent) {
 
@@ -149,10 +162,18 @@ public class ValidationLogVisualizer {
 		return baos.toByteArray();
 	}
 
+	/**
+	 * @param xmlLogfileContent the XML report of the validator
+	 * @return the report rendered as PDF
+	 */
 	public byte[] toPDF(String xmlLogfileContent) {
 		return createPDFBytes(xmlLogfileContent);
 	}
 
+	/**
+	 * @param xmlLogfileContent the XML report of the validator
+	 * @param pdfFilename the name of the PDF file to write
+	 */
 	public void toPDF(String xmlLogfileContent, String pdfFilename) {
 		byte[] pdfData = createPDFBytes(xmlLogfileContent);
 		try (FileOutputStream fos = new FileOutputStream(pdfFilename)) {

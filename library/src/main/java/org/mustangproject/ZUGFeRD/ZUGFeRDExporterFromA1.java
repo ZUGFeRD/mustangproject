@@ -30,6 +30,9 @@ import org.mustangproject.EStandard;
 
 import jakarta.activation.DataSource;
 
+/**
+ * exporter creating a ZUGFeRD/Factur-X PDF/A-3 from a PDF/A-1
+ */
 public class ZUGFeRDExporterFromA1 extends ZUGFeRDExporterFromA3 {
 
 	private static boolean isValidA1(DataSource dataSource) throws IOException {
@@ -137,6 +140,10 @@ public class ZUGFeRDExporterFromA1 extends ZUGFeRDExporterFromA3 {
 	public ZUGFeRDExporterFromA1 disableAutoClose(boolean disableAutoClose) {
 		return (ZUGFeRDExporterFromA1) super.disableAutoClose(disableAutoClose);
 	}
+	/**
+	 * only convert the PDF/A-1 to PDF/A-3, without adding ZUGFeRD/Factur-X XML and metadata
+	 * @return fluent setter
+	 */
 	public ZUGFeRDExporterFromA1 convertOnly() {
 		setAttachZUGFeRDHeaders(false);
 		return this;

@@ -26,11 +26,17 @@ import java.nio.file.attribute.BasicFileAttributes;
 
 import static java.nio.file.FileVisitResult.CONTINUE;
 
+/**
+ * file visitor checking each file for ZUGFeRD/Factur-X and counting the results in a {@link StatRun}
+ */
 public class FileTraverser extends SimpleFileVisitor<Path> {
 
 
 	private StatRun thisRun;
 
+	/**
+	 * @param statistics the statistics to count into
+	 */
 	public FileTraverser(StatRun statistics) {
 		this.thisRun = statistics;
 	}

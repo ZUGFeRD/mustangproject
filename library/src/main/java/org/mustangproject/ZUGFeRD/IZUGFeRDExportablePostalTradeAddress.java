@@ -1,5 +1,8 @@
 package org.mustangproject.ZUGFeRD;
 
+/**
+ * a postal address
+ */
 public interface IZUGFeRDExportablePostalTradeAddress {
 	default String getPostcodeCode() {
 		return null;

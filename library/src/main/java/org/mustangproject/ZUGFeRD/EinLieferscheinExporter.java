@@ -25,10 +25,16 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+/**
+ * exporter for despatch advices (Lieferscheine) as UBL XML
+ */
 public class EinLieferscheinExporter implements IExporter {
 	IXMLProvider xmlProvider;
 	IExportableTransaction trans;
 
+	/**
+	 * creates an exporter using the UBL despatch advice provider
+	 */
 	public EinLieferscheinExporter() {
 		xmlProvider = new UBLDAPullProvider();
 	}

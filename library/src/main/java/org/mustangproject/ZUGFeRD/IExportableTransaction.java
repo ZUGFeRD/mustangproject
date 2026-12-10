@@ -371,7 +371,7 @@ public interface IExportableTransaction {
 
 	/**
 	 * Get payment terms for the EXTENDED profile (multiple terms are allowed)
-	 * @return
+	 * @return the payment terms, an empty array if there are none
 	 */
 	default IZUGFeRDPaymentTerms[] getExtendedPaymentTerms() {
 		return new IZUGFeRDPaymentTerms[0];
@@ -508,7 +508,7 @@ public interface IExportableTransaction {
 
 	/**
 	 * @deprecated use getInvoiceReferencedDocument.getFormattedIssueDateTime
-	 * @return
+	 * @return the issue date of the preceding invoice
 	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	default Date getInvoiceReferencedIssueDate() {

@@ -27,6 +27,9 @@ import org.xml.sax.SAXNotRecognizedException;
 import org.xml.sax.SAXNotSupportedException;
 import org.xml.sax.SAXParseException;
 
+/**
+ * XML helpers, e.g. for escaping and secure parsing
+ */
 public class XMLTools extends XMLWriter {
 	@Override
 	public String escapeAttributeEntities(String s) {
@@ -38,6 +41,11 @@ public class XMLTools extends XMLWriter {
 		return super.escapeElementEntities(s);
 	}
 
+	/**
+	 * @param namespaceAware whether the parser shall support namespaces
+	 * @return a document builder protected against XXE attacks
+	 * @throws ParserConfigurationException if the parser can not be configured
+	 */
 	public static DocumentBuilder getDocumentBuilder(boolean namespaceAware) throws ParserConfigurationException {
 		final DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
 		//REDHAT
@@ -88,6 +96,11 @@ public class XMLTools extends XMLWriter {
 		return dbf.newDocumentBuilder();
 	}
 
+	/**
+	 * @param schemaFile the XML schema
+	 * @return a validator for the schema which treats warnings as errors
+	 * @throws SAXException if the schema can not be read
+	 */
 	public static Validator getValidator(URL schemaFile) throws SAXException {
 		SchemaFactory schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
 		schemaFactory.setErrorHandler(new ErrorHandler() {
@@ -122,6 +135,9 @@ public class XMLTools extends XMLWriter {
 		return validator;
 	}
 
+	/**
+	 * @return a Saxon transformer factory with secure processing enabled
+	 */
 	public static TransformerFactory getTransformerFactory() {
 		TransformerFactory factory = new net.sf.saxon.TransformerFactoryImpl();
 		try {
@@ -132,6 +148,11 @@ public class XMLTools extends XMLWriter {
 		return factory;
 	}
 
+	/**
+	 * @param value the number to format
+	 * @param scale the number of decimals
+	 * @return the number rounded half up, locale independent and without grouping, e.g. 123.45
+	 */
 	public static String nDigitFormat(BigDecimal value, int scale) {
 		/*
 		 * I needed 123.45, locale independent.I tried
@@ -330,12 +351,21 @@ public class XMLTools extends XMLWriter {
 		return zugferdData;
 	}
 
+	/**
+	 * @param fileinput the stream to read, it is not closed
+	 * @return all bytes of the stream
+	 * @throws IOException if the stream can not be read
+	 */
 	public static byte[] getBytesFromStream(InputStream fileinput) throws IOException {
 		// Stream closing responsibility is with the caller
 		return fileinput.readAllBytes();
 	}
 
 
+	/**
+	 * @param node the node, may be null
+	 * @return the trimmed text content of the node, null if the node or its content is null
+	 */
 	public static String trimOrNull(Node node) {
 		if (node != null) {
 			String textContent = node.getTextContent();

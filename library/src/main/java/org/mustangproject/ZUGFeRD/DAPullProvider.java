@@ -36,6 +36,9 @@ import org.mustangproject.XMLTools;
  */
 public class DAPullProvider extends ZUGFeRD2PullProvider {
 
+	/**
+	 * creates a provider for the Deliver-X (despatch advice) pilot profile
+	 */
 	public DAPullProvider() {
 		profile = Profiles.getByName(EStandard.DELIVER_X, "pilot", 1);
 	}

@@ -9,9 +9,15 @@ import org.mustangproject.XMLTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * importer for standalone XML invoices, e.g. XRechnung
+ */
 public class XRechnungImporter extends ZUGFeRDImporter {
   private static final Logger LOGGER = LoggerFactory.getLogger (XRechnungImporter.class);
 
+	/**
+	 * @param rawXml the XML of the invoice
+	 */
 	public XRechnungImporter(byte[] rawXml) {
 		super();
 
@@ -24,6 +30,9 @@ public class XRechnungImporter extends ZUGFeRDImporter {
 		}
 	}
 
+	/**
+	 * @param filename the name of the XML file
+	 */
 	public XRechnungImporter(String filename) {
 		super();
 
@@ -36,6 +45,9 @@ public class XRechnungImporter extends ZUGFeRDImporter {
 		}
 
 	}
+	/**
+	 * @param fileinput the stream of the XML
+	 */
 	public XRechnungImporter(InputStream fileinput) {
 		super();
 		try {

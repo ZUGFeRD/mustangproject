@@ -40,6 +40,10 @@ public class LogisticsServiceCharge extends TradeTax<LogisticsServiceCharge> imp
 		return description;
 	}
 
+	/**
+	 * @param description the description of the logistics service charge
+	 * @return fluent setter
+	 */
 	public LogisticsServiceCharge setDescription(String description) {
 		this.description = description;
 		return this;
@@ -50,6 +54,10 @@ public class LogisticsServiceCharge extends TradeTax<LogisticsServiceCharge> imp
 		return appliedAmount;
 	}
 
+	/**
+	 * @param appliedAmount the amount of the logistics service charge
+	 * @return fluent setter
+	 */
 	public LogisticsServiceCharge setAppliedAmount(BigDecimal appliedAmount) {
 		this.appliedAmount = appliedAmount;
 		return this;

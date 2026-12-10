@@ -8,6 +8,10 @@ import java.text.ParseException;
 public class StructureException extends ParseException {
 	private static final long serialVersionUID = 1L;
 
+	/**
+	 * @param message the detail message
+	 * @param line the position where the error was found, as error offset of the {@link ParseException}
+	 */
 	public StructureException(String message, int line) {
 		super(message, line);
 	}

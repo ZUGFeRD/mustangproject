@@ -78,6 +78,9 @@ import static org.mustangproject.util.StringUtils.isNotBlank;
 import jakarta.activation.DataSource;
 import jakarta.activation.FileDataSource;
 
+/**
+ * exporter creating a ZUGFeRD/Factur-X PDF/A-3 from a PDF/A-3
+ */
 public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporter {
 	public static final int defaultZUGFeRDVersion = 2;
 	private static final String XML_DESCRIPTION = "Invoice metadata conforming to ZUGFeRD standard (https://www.ferd-net.de/en/standards/zugferd/factur-x)";
@@ -149,6 +152,9 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 
 	private boolean attachZUGFeRDHeaders = true;
 
+	/**
+	 * creates an exporter with the default ZUGFeRD version
+	 */
 	public ZUGFeRDExporterFromA3() {
 		super();
 		setZUGFeRDVersion(ZUGFeRDExporterFromA3.defaultZUGFeRDVersion);
@@ -164,6 +170,10 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 		return this;
 	}
 
+	/**
+	 * @param overwrite true to replace existing XMP metadata and producer of the source PDF, false to keep them
+	 * @return fluent setter
+	 */
 	public ZUGFeRDExporterFromA3 setOverwrite(boolean overwrite) {
 		this.overwrite = overwrite;
 		return this;
@@ -566,6 +576,10 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 		return this;
 	}
 
+	/**
+	 * @param creatorTool the CreatorTool of the XMP metadata, default mustangproject
+	 * @return fluent setter
+	 */
 	public ZUGFeRDExporterFromA3 setCreatorTool(String creatorTool) {
 		this.creatorTool = creatorTool;
 		return this;
@@ -597,7 +611,7 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 
 	/***
 	 * Add most of the required Factur-X/ZUGFeRD XMPs into the PDF/A file
-	 * @param attachHeaders
+	 * @param attachHeaders false to only convert the PDF without adding XML and metadata
 	 * @return fluent setter
 	 */
 	protected ZUGFeRDExporterFromA3 setAttachZUGFeRDHeaders(boolean attachHeaders) {
@@ -736,6 +750,11 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 		return prepare();
 	}
 
+	/**
+	 * generate the XML and attach it, and the additional files, to the PDF
+	 * @return fluent setter
+	 * @throws IOException if the PDF can not be prepared
+	 */
 	public IExporter prepare() throws IOException {
 		prepareDocument();
 		xmlProvider.generateXML(trans);
@@ -785,9 +804,9 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 
 	/***
 	 * preparative step to actually write XMP
-	 * @param xmpMetadata
+	 * @param xmpMetadata the XMP metadata
 	 * @return XML string
-	 * @throws TransformerException
+	 * @throws TransformerException if the metadata can not be serialized
 	 */
 	protected byte[] serializeXmpMetadata(XMPMetadata xmpMetadata) throws TransformerException {
 		ByteArrayOutputStream buffer = new ByteArrayOutputStream();
@@ -1070,6 +1089,12 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 		}
 	}
 
+	/**
+	 * @param est the standard, e.g. {@link EStandard#FACTUR_X}
+	 * @param version the version, 1 or 2; Factur-X 1 is ZUGFeRD 2
+	 * @return fluent setter
+	 * @throws IllegalArgumentException if the version is not supported
+	 */
 	public ZUGFeRDExporterFromA3 setZUGFeRDVersion(EStandard est, int version) {
 		this.zfVersion = version;
 		if (version < 1 || version > 2) {

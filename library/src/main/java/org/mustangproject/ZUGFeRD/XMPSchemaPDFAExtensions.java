@@ -64,14 +64,32 @@ public class XMPSchemaPDFAExtensions extends PDFAExtensionSchema {
 
 	protected IZUGFeRDExporter exporter;
 
+	/**
+	 * @param ze the exporter
+	 * @param metadata the XMP metadata to extend
+	 * @param ZFVersion the ZUGFeRD version
+	 */
 	public XMPSchemaPDFAExtensions(IZUGFeRDExporter ze, XMPMetadata metadata, int ZFVersion) {
 		this(ze, metadata, ZFVersion, true);
 	}
 
+	/**
+	 * @param ze the exporter
+	 * @param metadata the XMP metadata to extend
+	 * @param ZFVersion the ZUGFeRD version
+	 * @param withZF whether to add the ZUGFeRD/Factur-X extension schema
+	 */
 	public XMPSchemaPDFAExtensions(IZUGFeRDExporter ze, XMPMetadata metadata, int ZFVersion, boolean withZF) {
 		this(ze, metadata, ZFVersion, withZF, null);
 	}
 
+	/**
+	 * @param ze the exporter
+	 * @param metadata the XMP metadata to extend
+	 * @param ZFVersion the ZUGFeRD version
+	 * @param withZF whether to add the ZUGFeRD/Factur-X extension schema
+	 * @param eStandard the standard, e.g. {@link EStandard#ORDER_X}, null for ZUGFeRD/Factur-X
+	 */
 	public XMPSchemaPDFAExtensions(IZUGFeRDExporter ze, XMPMetadata metadata, int ZFVersion, boolean withZF, EStandard eStandard) {
 		super(metadata);
 		exporter = ze;
@@ -111,6 +129,12 @@ public class XMPSchemaPDFAExtensions extends PDFAExtensionSchema {
 		return li;
 	}
 
+	/**
+	 * add the PDF/A extension schemas to the metadata
+	 * @param metadata the XMP metadata to extend
+	 * @param withZF whether to add the ZUGFeRD/Factur-X extension schema
+	 * @param eStandard the standard, e.g. {@link EStandard#ORDER_X}, null for ZUGFeRD/Factur-X
+	 */
 	public void attachExtensions(XMPMetadata metadata, boolean withZF, EStandard eStandard) {
 
 		addNamespace(xmlns_pdfaSchema, prefix_pdfaSchema);

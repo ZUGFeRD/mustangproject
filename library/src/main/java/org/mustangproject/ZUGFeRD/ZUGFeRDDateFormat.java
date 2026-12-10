@@ -6,6 +6,9 @@ import java.util.function.Supplier;
 
 import org.mustangproject.ZUGFeRD.model.DateTimeTypeConstants;
 
+/**
+ * date formats of the CII date/time strings
+ */
 public enum ZUGFeRDDateFormat {
 
 	MONTH_OF_YEAR(DateTimeTypeConstants.MONTH, () -> new SimpleDateFormat("yyyyMM")),
@@ -31,12 +34,24 @@ public enum ZUGFeRDDateFormat {
 		return formatter.get();
 	}
 
+	/**
+	 * @param date the date
+	 * @return the date formatted in this format
+	 */
 	public String simpleFormat(Date date) {
 		return getFormatter().format(date);
 	}
+	/**
+	 * @param date the date
+	 * @return the date as qdt:DateTimeString element in this format
+	 */
 	public String qdtFormat(Date date) {
 		return String.format(QDT_FORMAT, getDateTimeType(), getFormatter().format(date));
 	}
+	/**
+	 * @param date the date
+	 * @return the date as udt:DateTimeString element in this format
+	 */
 	public String udtFormat(Date date) {
 		return String.format(UDT_FORMAT, getDateTimeType(), getFormatter().format(date));
 	}

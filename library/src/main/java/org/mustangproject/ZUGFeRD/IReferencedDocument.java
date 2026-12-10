@@ -2,6 +2,9 @@ package org.mustangproject.ZUGFeRD;
 
 import java.util.Date;
 
+/**
+ * a document referenced e.g. by an invoice or an item
+ */
 public interface IReferencedDocument {
 
 	/***

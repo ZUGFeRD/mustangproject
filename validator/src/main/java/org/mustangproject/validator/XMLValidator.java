@@ -39,10 +39,17 @@ import org.xml.sax.InputSource;
 import com.helger.schematron.ISchematronResource;
 import com.helger.schematron.xslt.SchematronResourceXSLT;
 
-/****
- * the Validator for the XML part of a Factur-X file, or of a CII or UBL standalone XML file
+/**
+ * Validator for the XML part of a Factur-X/ZUGFeRD or Order-X file, or of a standalone CII or UBL XML file
+ * (including XRechnung). Checks XML schema, Schematron rules and, unless disabled, the arithmetics of the invoice.
  */
 public class XMLValidator extends Validator {
+
+	/**
+	 * Resource directory (below schema/, schematron/ and xslt/) of the current ZUGFeRD/Factur-X version
+	 * used to validate ZUGFeRD 2.x/Factur-X documents.
+	 */
+	protected static final String CURRENT_ZF_VERSION_DIR = "ZF_260";
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(XMLValidator.class.getCanonicalName()); // log output
 	// is
@@ -54,7 +61,9 @@ public class XMLValidator extends Validator {
 	private static final String OX10_COMFORT_XSLT = "/xslt/OX_10/comfort/SCRDMCCBDACIOMessageStructure_100pD20B_COMFORT.xslt";
 	private static final String BYTE_ORDER_MARK = "\uFEFF";
 
+	/** the XML to validate, without a leading byte order mark */
 	protected String zfXML = "";
+	/** the file the XML has been read from, empty if the content has been set directly */
 	protected String filename = "";
 	int firedRules;
 	int failedRules;
@@ -62,16 +71,21 @@ public class XMLValidator extends Validator {
 	boolean disableArithmeticCheck;
 	boolean disableXRechnungXSDValidation;
 	private boolean contentSet;
-	protected static String currentZFVersionDir = "ZF_260";
 
+	/**
+	 * Creates a validator which reports its results into the given context.
+	 *
+	 * @param ctx the validation context collecting the results, may be shared with e.g. a PDFValidator
+	 */
 	public XMLValidator(ValidationContext ctx) {
 		super(ctx);
 	}
 
 	/***
-	 * set source file
+	 * set source file and, if autoload is enabled, read its content
 	 * @param name the absolute filename of an xml file to validate
-	 * @throws IrrecoverableValidationError if e.g. the file can not be found, or does not contain XML, so no further validation can take place
+	 * @throws IrrecoverableValidationError if the file can not be read, so no further validation can take place.
+	 * Whether the content is well-formed XML is only checked in {@link #validate()}.
 	 */
 	@Override
 	public void setFilename(String name) throws IrrecoverableValidationError { // from XML Filename
@@ -99,7 +113,7 @@ public class XMLValidator extends Validator {
 
 	/***
 	 * manually set the xml content
-	 * @param xml the xml to be checked, a leading UTF-8 byte order mark is removed like in setFilename (#190)
+	 * @param xml the xml to be checked, a leading UTF-8 byte order mark is removed like in {@link #setFilename(String)} (#190)
 	 */
 	public void setStringContent(String xml) {
 		contentSet = true;
@@ -111,11 +125,13 @@ public class XMLValidator extends Validator {
 	}
 
 	/**
-	 * whether uri1 has the same meaning like uri1 (it has, if it only differs in the fragment, i.e. uri1#1==uri1#2 )
+	 * whether the guideline ID uri1 is the guideline ID uri2 or a refinement of it, i.e. it equals uri2 or
+	 * starts with uri2 followed by a fragment introduced by #. Example: urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic
+	 * matches urn:cen.eu:en16931:2017, but not the other way around.
 	 *
-	 * @param uri1 basis guideline ID
-	 * @param uri2 guideline ID to be checked
-	 * @return true if semantically identical
+	 * @param uri1 guideline ID to be checked, usually the one found in the document
+	 * @param uri2 known guideline ID to compare with
+	 * @return true if uri1 is uri2 or a refinement of it, false if they differ or one of them is null
 	 */
 	public static boolean matchesURI(String uri1, String uri2) {
 		return uri1 != null && uri2 != null && (uri1.equals(uri2) || uri1.startsWith(uri2 + "#"));
@@ -123,14 +139,16 @@ public class XMLValidator extends Validator {
 
 
 	/***
-	 * don't report notices in validation report
+	 * don't report notices in validation report, i.e. skip the XRechnung check which is otherwise run on
+	 * BASIC and EN16931 invoices only to report notices
 	 */
 	public void disableNotices() {
 		disableNotices = true;
 	}
 
 	/***
-	 * don't perform the arithmetic recalculation check in the validation report
+	 * don't recalculate the invoice during validation, i.e. skip the arithmetic check and the check of
+	 * sub invoice line (GROUP/DETAIL) totals
 	 */
 	public void disableArithmeticCheck() {
 		disableArithmeticCheck = true;
@@ -138,8 +156,10 @@ public class XMLValidator extends Validator {
 
 
 	/***
-	 * perform validation
-	 * @throws IrrecoverableValidationError if any fatal errors occur, e.g. source file can not be read
+	 * perform validation: detect format and profile, then check XML schema, Schematron and arithmetics.
+	 * The findings are added to the validation context.
+	 * @throws IrrecoverableValidationError if a fatal error or an exception is reported, e.g. no XML has been
+	 * given, the source file can not be read, the root element is not supported or a Schematron can not be applied
 	 */
 	@Override
 	public void validate() throws IrrecoverableValidationError {
@@ -267,20 +287,20 @@ public class XMLValidator extends Validator {
 					}
 					if (isMiniumum) {
 						LOGGER.debug("is Minimum");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/MINIMUM/Factur-X_MINIMUM.xsd", 18, EPart.fx);
-						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_MINIMUM.xslt";
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), CURRENT_ZF_VERSION_DIR + "/MINIMUM/Factur-X_MINIMUM.xsd", 18, EPart.fx);
+						xsltFilename = "/xslt/" + CURRENT_ZF_VERSION_DIR + "/FACTUR-X_MINIMUM.xslt";
 					} else if (isBasicWithoutLines) {
 						LOGGER.debug("is Basic/WL");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/BASIC-WL/Factur-X_BASICWL.xsd", 18, EPart.fx);
-						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_BASIC-WL.xslt";
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), CURRENT_ZF_VERSION_DIR + "/BASIC-WL/Factur-X_BASICWL.xsd", 18, EPart.fx);
+						xsltFilename = "/xslt/" + CURRENT_ZF_VERSION_DIR + "/FACTUR-X_BASIC-WL.xslt";
 					} else if (isBasic) {
 						LOGGER.debug("is Basic");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/BASIC/Factur-X_BASIC.xsd", 18, EPart.fx);
-						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_BASIC.xslt";
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), CURRENT_ZF_VERSION_DIR + "/BASIC/Factur-X_BASIC.xsd", 18, EPart.fx);
+						xsltFilename = "/xslt/" + CURRENT_ZF_VERSION_DIR + "/FACTUR-X_BASIC.xslt";
 					} else if (isEN16931) {
 						LOGGER.debug("is EN16931");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EN16931/Factur-X_EN16931.xsd", 18, EPart.fx);
-						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_EN16931.xslt";
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), CURRENT_ZF_VERSION_DIR + "/EN16931/Factur-X_EN16931.xsd", 18, EPart.fx);
+						xsltFilename = "/xslt/" + CURRENT_ZF_VERSION_DIR + "/FACTUR-X_EN16931.xslt";
 					} else if (isXRechnung) {
 						LOGGER.debug("is XRechnung");
 						/*
@@ -288,16 +308,16 @@ public class XMLValidator extends Validator {
 							XRechnung is a EN16931 subset so the validation vis a vis FACTUR-X_EN16931.xslt=schematron also has to pass
 						*/
 						if (!disableXRechnungXSDValidation) {
-							validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EN16931/Factur-X_EN16931.xsd", 18, EPart.fx);
+							validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), CURRENT_ZF_VERSION_DIR + "/EN16931/Factur-X_EN16931.xsd", 18, EPart.fx);
 						}
 						XrechnungSeverity = ESeverity.error;
 					} else if (isExtended) {
 						LOGGER.debug("is EXTENDED");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EXTENDED/Factur-X_EXTENDED.xsd", 18, EPart.fx);
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), CURRENT_ZF_VERSION_DIR + "/EXTENDED/Factur-X_EXTENDED.xsd", 18, EPart.fx);
 						if (isExtendedFR) {
 							xsltFilename = "/xslt/" + currentXPZ12VersionDir + "/EXTENDED-CTC-FR-CII_V1.4.04.xslt";
 						} else {
-							xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_EXTENDED.xslt";
+							xsltFilename = "/xslt/" + CURRENT_ZF_VERSION_DIR + "/FACTUR-X_EXTENDED.xslt";
 						}
 					}
 
@@ -449,11 +469,17 @@ public class XMLValidator extends Validator {
 		context.addCustomXML(getInfoXml(endTime, startXMLTime));
 	}
 
+	/** reports the profile found in the document as unsupported (section 25) */
 	private void addUnsupportedProfileResultItem() throws IrrecoverableValidationError {
 		context.addResultItem(new ValidationResultItem(ESeverity.error, "Unsupported profile type " + context.getProfile())
 			.setSection(25).setPart(EPart.fx));
 	}
 
+	/**
+	 * @param endTime end of the validation in ms
+	 * @param startXMLTime start of the validation in ms
+	 * @return the info element of the validation report: generation, profile, validator version, rule counts and duration
+	 */
 	private String getInfoXml(long endTime, long startXMLTime) {
 		String generation = context.getGeneration() != null ? context.getGeneration() : "invalid";
 		String profile = context.getProfile() != null ? XMLTools.encodeXML(context.getProfile()) : "invalid";
@@ -472,6 +498,11 @@ public class XMLValidator extends Validator {
 		);
 	}
 
+	/**
+	 * imports the invoice and recalculates it, arithmetic problems and inconsistent sub invoice line totals
+	 * are reported as warnings (section 10)
+	 * @param context the context to report into
+	 */
 	private void checkArithmetics(ValidationContext context) {
 		ZUGFeRDInvoiceImporter zi = new ZUGFeRDInvoiceImporter();
 		try {
@@ -493,7 +524,10 @@ public class XMLValidator extends Validator {
 	}
 
 	/***
-	 * validates that GROUP line totals match the sum of their DETAIL child lines
+	 * validates that GROUP line totals match the sum of their direct DETAIL and GROUP child lines,
+	 * mismatches are reported as warnings (section 10)
+	 * @param invoice the recalculated invoice
+	 * @param context the context to report into
 	 */
 	private void checkSubInvoiceLineHierarchy(CalculatedInvoice invoice, ValidationContext context) {
 		IZUGFeRDExportableItem[] items = invoice.getZFItems();
@@ -563,6 +597,12 @@ public class XMLValidator extends Validator {
 		}
 	}
 
+	/** gets the String result of a xpath expression
+	 * @param doc the document to evaluate
+	 * @param expression the XPath expression
+	 * @return the trimmed string value of the expression, empty if there is none
+	 * @throws IrrecoverableValidationError if the expression is invalid
+	 */
 	private String getXPathString(Document doc, String expression) throws IrrecoverableValidationError {
 		try {
 			XPath xpath = XPathFactory.newInstance().newXPath();
@@ -573,6 +613,14 @@ public class XMLValidator extends Validator {
 		}
 	}
 
+	/**
+	 * validate a CII XML against the XRechnung Schematron. The XRechnung version is taken from the
+	 * xrechnung_x.y guideline ID in the XML (1.x, 2.0 to 2.3), anything else is checked against XRechnung 3.
+	 * @param xml the CII xml to be checked
+	 * @param errorImpact the severity of the findings, see {@link #validateSchematron(String, String, int, ESeverity)}:
+	 *                    notice for e.g. EN16931 invoices which only should be hinted at XRechnung issues
+	 * @throws IrrecoverableValidationError if anything happened that prevents further checks
+	 */
 	public void validateXR(String xml, ESeverity errorImpact) throws IrrecoverableValidationError {
 
 		//Guideline ID=urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_1.2  or
@@ -595,14 +643,19 @@ public class XMLValidator extends Validator {
 
 
 	/***
-	 * validate using a xslt file generated from a schematron in the build preparation of this software
+	 * validate using an XSLT file compiled from a Schematron, either in the build preparation of this software
+	 * or as published (e.g. XRechnung 3). Failed asserts and flagged successful reports are added to the context.
 	 * @param xml the xml to be checked
-	 * @param xsltFilename the filename of the intermediate XSLT file
-	 * @param section the error type code, if one arises
-	 * @param defaultSeverity how serious a error should be treated - may only be notice
-	 * @throws IrrecoverableValidationError if anything happened that prevents further checks
+	 * @param xsltFilename the classpath resource name of the XSLT file
+	 * @param section the error type code (section) of the reported findings
+	 * @param defaultSeverity notice to report all findings as notices only, otherwise the severity follows the
+	 *                        SVRL flag of the finding: warning becomes warning, information becomes notice,
+	 *                        anything else (including no flag) becomes error
+	 * @throws IrrecoverableValidationError if the Schematron can not be applied or produces no report
+	 * @throws IllegalArgumentException if the XSLT file is not a valid Schematron
 	 */
 	public void validateSchematron(String xml, String xsltFilename, int section, ESeverity defaultSeverity) throws IrrecoverableValidationError {
+		int firedRulesThisRun = 0;
 		ISchematronResource aResSCH = null;
 		aResSCH = SchematronResourceXSLT.fromClassPath(xsltFilename);
 
@@ -658,7 +711,7 @@ public class XMLValidator extends Validator {
 						String thisFailLocation = "";
 						if (currentFailNode.getAttributes().getNamedItem("id") != null) {
 							thisFailID = currentFailNode.getAttributes().getNamedItem("id").getNodeValue();
-							thisFailIDStr = " [ID " + thisFailID + "]";
+							thisFailIDStr = "[ID " + thisFailID + "] ";
 						}
 						if (currentFailNode.getAttributes().getNamedItem("test") != null) {
 							thisFailTest = currentFailNode.getAttributes().getNamedItem("test").getNodeValue();
@@ -695,7 +748,7 @@ public class XMLValidator extends Validator {
 
 						LOGGER.info(successfulReport ? "SuccessfulReport {}" : "FailedAssert {}", thisFailText);
 
-						context.addResultItem(new ValidationResultItem(severity, thisFailText + thisFailIDStr + " from " + xsltFilename + ")")
+						context.addResultItem(new ValidationResultItem(severity, thisFailText + " (" + thisFailIDStr + "from " + xsltFilename + ")")
 								.setLocation(thisFailLocation).setCriterion(thisFailTest).setSection(section).setID(thisFailID)
 								.setPart(EPart.fx));
 						failedRules++;
@@ -711,7 +764,8 @@ public class XMLValidator extends Validator {
 			NodeList firedAsserts = null;
 			try {
 				firedAsserts = (NodeList) xPath.compile(expression).evaluate(SVRLReport, XPathConstants.NODESET);
-				firedRules = firedAsserts.getLength();
+				firedRulesThisRun = firedAsserts.getLength();
+				firedRules += firedRulesThisRun;
 			} catch (XPathExpressionException e) {
 				LOGGER.error(e.getMessage(), e);
 			}
@@ -727,7 +781,7 @@ public class XMLValidator extends Validator {
 			}*/
 
 
-		if (firedRules == 0) {
+		if (firedRulesThisRun == 0) {
 			context.addResultItem(new ValidationResultItem(ESeverity.error, "No rules matched, XML too minimal?").setSection(26)
 					.setPart(EPart.fx));
 
@@ -742,6 +796,10 @@ public class XMLValidator extends Validator {
 	}
 
 
+	/** gets the name of the node without namespace prefix
+	 * @param node a DOM node
+	 * @return the local name of the node, also if the DOM was built without namespace awareness
+	 */
 	private static String localName(Node node) {
 		if (node.getLocalName() != null) {
 			return node.getLocalName();
@@ -750,10 +808,16 @@ public class XMLValidator extends Validator {
 		return name.substring(name.indexOf(':') + 1);
 	}
 
+	/**
+	 * @return the number of fired Schematron rules of all Schematron runs of the last validation
+	 */
 	public int getFiredRules() {
 		return firedRules;
 	}
 
+	/**
+	 * @return the number of findings of all Schematron runs of the last validation
+	 */
 	public int getFailedRules() {
 		return failedRules;
 	}

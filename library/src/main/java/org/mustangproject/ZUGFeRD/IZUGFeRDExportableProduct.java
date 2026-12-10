@@ -125,6 +125,10 @@ public interface IZUGFeRDExportableProduct {
 		return false;
 	}
 
+	/**
+	 * @return the VAT category code (BT-151): K for intra-community supply, AE for reverse charge,
+	 * Z for zero rated (0 or no VAT percent), S otherwise
+	 */
 	default String getTaxCategoryCode() {
 		if (isIntraCommunitySupply()) {
 		    return TaxCategoryCodeTypeConstants.INTRACOMMUNITY; // "K"; // within europe
@@ -159,6 +163,9 @@ public interface IZUGFeRDExportableProduct {
 
 
 
+	/**
+	 * @return the VAT exemption reason text (BT-120) for intra-community supply and reverse charge, null otherwise
+	 */
 	default String getTaxExemptionReason() {
 		if (isIntraCommunitySupply()) {
 			return "Intra-community supply";

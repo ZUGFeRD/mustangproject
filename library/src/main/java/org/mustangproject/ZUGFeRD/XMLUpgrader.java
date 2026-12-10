@@ -33,6 +33,9 @@ public class XMLUpgrader {
 	private TransformerFactory mFactory;
 	private Templates mXsltTemplate;
 
+	/**
+	 * creates an upgrader
+	 */
 	public XMLUpgrader() {
 		mFactory = XMLTools.getTransformerFactory();
 		mFactory.setURIResolver(new ClasspathResourceURIResolver());

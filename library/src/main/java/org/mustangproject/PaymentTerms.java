@@ -26,11 +26,20 @@ public class PaymentTerms implements IZUGFeRDPaymentTerms {
 	public PaymentTerms() {
 	}
 
+	/**
+	 * @param description the payment terms text
+	 * @param dueDate the due date
+	 */
 	public PaymentTerms(String description, Date dueDate) {
 		this.description = description;
 		this.dueDate = dueDate;
 	}
 
+	/**
+	 * @param description the payment terms text
+	 * @param dueDate the due date
+	 * @param discountTerms the discount terms, e.g. a skonto
+	 */
 	public PaymentTerms(String description, Date dueDate, IZUGFeRDPaymentDiscountTerms discountTerms) {
 		this.description = description;
 		this.dueDate = dueDate;
@@ -42,6 +51,10 @@ public class PaymentTerms implements IZUGFeRDPaymentTerms {
 		return description;
 	}
 
+	/**
+	 * @param description the payment terms text
+	 * @return fluent setter
+	 */
 	public PaymentTerms setDescription(String description) {
 		this.description = description;
 		return this;
@@ -52,6 +65,10 @@ public class PaymentTerms implements IZUGFeRDPaymentTerms {
 		return dueDate;
 	}
 
+	/**
+	 * @param dueDate the due date
+	 * @return fluent setter
+	 */
 	public PaymentTerms setDueDate(Date dueDate) {
 		this.dueDate = dueDate;
 		return this;
@@ -62,6 +79,10 @@ public class PaymentTerms implements IZUGFeRDPaymentTerms {
 		return discountTerms;
 	}
 
+	/**
+	 * @param discountTerms the discount terms, e.g. a skonto
+	 * @return fluent setter
+	 */
 	public PaymentTerms setDiscountTerms(IZUGFeRDPaymentDiscountTerms discountTerms) {
 		this.discountTerms = discountTerms;
 		return this;

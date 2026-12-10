@@ -24,6 +24,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * VAT category codes (BT-95, BT-102, BT-118, BT-151)
+ */
 public class TaxCategoryCodeTypeConstants {
 	public static final String STANDARDRATE = "S";
 	public static final String REVERSECHARGE = "AE";

@@ -20,10 +20,14 @@ package org.mustangproject.ZUGFeRD;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+/**
+ * a way of payment, e.g. a bank transfer or a direct debit
+ */
 public interface IZUGFeRDTradeSettlement {
 
 	/***
 	 * gets the applicableHeaderTradeSettlement
+	 * @param profile the profile to generate the XML for
 	 * @return zf2 xml
 	 */
 	@JsonIgnore

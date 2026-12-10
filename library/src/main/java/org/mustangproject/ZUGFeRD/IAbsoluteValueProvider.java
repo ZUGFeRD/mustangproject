@@ -20,8 +20,14 @@ package org.mustangproject.ZUGFeRD;
 
 import java.math.BigDecimal;
 
+/**
+ * something with an absolute value per quantity, e.g. a price, used for calculations
+ */
 public interface IAbsoluteValueProvider {
 
+	/**
+	 * @return the absolute value, e.g. the (unit) price
+	 */
 	BigDecimal getValue();
 
 	default BigDecimal getQuantity() {

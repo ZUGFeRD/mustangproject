@@ -65,6 +65,10 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 	}
 
 
+	/**
+	 * calculate the discount amount from percent and basis amount, if both are set, rounded to 2 decimals
+	 * @return fluent setter
+	 */
 	public CashDiscount calculate() {
 		if (this.percent != null && this.basisAmount != null) {
 			BigDecimal factor = this.percent.divide(new BigDecimal(100));
@@ -81,6 +85,10 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 		return percent;
 	}
 
+	/**
+	 * @param percent the discount in percent, max 3 decimals
+	 * @return fluent setter
+	 */
 	public CashDiscount setPercent(BigDecimal percent) {
 		this.percent = percent;
 		return this;
@@ -104,6 +112,10 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 		return this;
 	}
 
+	/**
+	 * @param dueDate the date until which the discount may be deducted
+	 * @return fluent setter
+	 */
 	public CashDiscount setDueDate(Date dueDate) {
 		this.dueDate = dueDate;
 		return this;

@@ -56,6 +56,9 @@ import static org.mustangproject.util.StringUtils.isNotBlank;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * generates ZUGFeRD 2/Factur-X (CII) XML
+ */
 public class ZUGFeRD2PullProvider implements IXMLProvider {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ZUGFeRD2PullProvider.class);
 

@@ -23,6 +23,9 @@ import java.util.List;
 
 import org.mustangproject.XMLTools;
 
+/**
+ * payment by SEPA direct debit
+ */
 public interface IZUGFeRDTradeSettlementDebit extends IZUGFeRDTradeSettlement {
 
 	@Override

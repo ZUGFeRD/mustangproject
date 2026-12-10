@@ -379,6 +379,11 @@ public class PDFValidator extends Validator {
 		this.fileContents = fileContents;
 	}
 
+	/**
+	 * set the file name (used in the report) and the PDF contents directly, so the file will not be read from disk
+	 * @param filename the name of the file the contents belong to
+	 * @param fileContents the bytes of the PDF file
+	 */
 	public void setFilenameAndContents(String filename, byte[] fileContents) {
 		this.pdfFilename = filename;
 		this.fileContents = fileContents;

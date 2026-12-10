@@ -69,6 +69,9 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 
+/**
+ * imports CII or UBL invoices, standalone or embedded in a PDF, into an {@link org.mustangproject.Invoice}
+ */
 public class ZUGFeRDInvoiceImporter {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ZUGFeRDInvoiceImporter.class.getCanonicalName()); // log
@@ -106,6 +109,9 @@ public class ZUGFeRDInvoiceImporter {
 	protected boolean ignoreCalculationErrors;
 	protected boolean containsAXMLFileAttachment;
 
+	/**
+	 * creates an importer, the source has to be set afterwards
+	 */
 	public ZUGFeRDInvoiceImporter() {
 		//constructor for extending classes
 	}
@@ -1515,6 +1521,10 @@ public class ZUGFeRDInvoiceImporter {
 		return result;
 	}
 
+	/**
+	 * @return the standard of the imported file, derived from its root element
+	 * @throws Exception if nothing has been parsed yet
+	 */
 	public EStandard getStandard() throws Exception {
 		if (!containsMeta) {
 			throw new Exception("Not yet parsed");

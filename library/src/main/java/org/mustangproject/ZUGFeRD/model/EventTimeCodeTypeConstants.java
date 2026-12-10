@@ -18,6 +18,9 @@
  *********************************************************************** */
 package org.mustangproject.ZUGFeRD.model;
 
+/**
+ * codes for the event the VAT becomes due (BT-8)
+ */
 public class EventTimeCodeTypeConstants {
 	public static final String INVOICE_DATE = "5";
 	public static final String DELIVERY_DATE = "29";

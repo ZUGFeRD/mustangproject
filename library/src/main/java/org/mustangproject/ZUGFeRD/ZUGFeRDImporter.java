@@ -40,19 +40,31 @@ import org.slf4j.LoggerFactory;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+/**
+ * importer for ZUGFeRD/Factur-X PDF and XML files, with additional low level getters
+ */
 public class ZUGFeRDImporter extends ZUGFeRDInvoiceImporter {
 	private static final Logger LOGGER = LoggerFactory.getLogger(ZUGFeRDImporter.class);
 
 	private final SimpleDateFormat sdf102 = new SimpleDateFormat("yyyyMMdd");
 
+	/**
+	 * creates an importer, the source has to be set afterwards
+	 */
 	public ZUGFeRDImporter() {
 		super();
 	}
 
+	/**
+	 * @param filename the name of the PDF or XML file to import
+	 */
 	public ZUGFeRDImporter(String filename) {
 		super(filename);
 	}
 
+	/**
+	 * @param stream the stream of the PDF or XML file to import
+	 */
 	public ZUGFeRDImporter(InputStream stream) {
 		super(stream);
 	}
@@ -380,6 +392,9 @@ public class ZUGFeRDImporter extends ZUGFeRDInvoiceImporter {
 	}
 
 
+	/**
+	 * @return the account holder of the first bank account, or the seller name if there is none
+	 */
 	public String getHolder() {
 		if (importedInvoice != null && importedInvoice.getTradeSettlement() != null) {
 			for (IZUGFeRDTradeSettlement settlement : importedInvoice.getTradeSettlement()) {
@@ -396,7 +411,7 @@ public class ZUGFeRDImporter extends ZUGFeRDInvoiceImporter {
 
 
 	/**
-	 * @return the total payable amount
+	 * @return the invoice total amount with VAT (grand total, BT-112)
 	 */
 	public String getAmount() {
 		return importedInvoice.getGrandTotal().toPlainString();
@@ -495,6 +510,10 @@ public class ZUGFeRDImporter extends ZUGFeRDInvoiceImporter {
 
 
 
+	/**
+	 * @return the ZUGFeRD version, 1 or 2
+	 * @throws Exception if nothing has been parsed yet or the version can not be determined
+	 */
 	public int getVersion() throws Exception {
 		if (!containsMeta) {
 			throw new Exception("Not yet parsed");

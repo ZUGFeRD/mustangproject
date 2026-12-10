@@ -29,6 +29,9 @@ package org.mustangproject.ZUGFeRD;
 import org.apache.xmpbox.XMPMetadata;
 import org.apache.xmpbox.schema.XMPSchema;
 
+/**
+ * the ZUGFeRD/Factur-X XMP schema, i.e. name, version and profile of the embedded XML
+ */
 public class XMPSchemaZugferd extends XMPSchema {
 
 	/***

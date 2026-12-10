@@ -94,6 +94,9 @@ public class Invoice implements IExportableTransaction {
 	private String accountingReference; // „Buyer accounting reference“ / „Buchungsreferenz“
 
 
+	/**
+	 * creates an empty invoice in EUR
+	 */
 	public Invoice() {
 		zfItems = new ArrayList<>();
 		cashDiscounts = new ArrayList<>();
@@ -105,6 +108,10 @@ public class Invoice implements IExportableTransaction {
 		return testIndicator;
 	}
 
+	/**
+	 * mark the invoice as test document (TestIndicator), i.e. not to be processed
+	 * @return fluent setter
+	 */
 	public Invoice setTestIndicator() {
 		this.testIndicator = true;
 		return this;
@@ -120,6 +127,10 @@ public class Invoice implements IExportableTransaction {
 		return contractReferencedDocument;
 	}
 
+	/**
+	 * @param documentName the name of the document (ram:Name), only written in the EXTENDED profile
+	 * @return fluent setter
+	 */
 	public Invoice setDocumentName(String documentName) {
 		this.documentName = documentName;
 		return this;
@@ -130,11 +141,20 @@ public class Invoice implements IExportableTransaction {
 		return documentCode;
 	}
 
+	/**
+	 * @param documentCode the document type code (BT-3), see DocumentCodeTypeConstants
+	 * @return fluent setter
+	 */
 	public Invoice setDocumentCode(String documentCode) {
 		this.documentCode = documentCode;
 		return this;
 	}
 
+	/**
+	 * embed a file, base64 encoded, as additional supporting document in the XML
+	 * @param fa the file to embed
+	 * @return fluent setter
+	 */
 	public Invoice embedFileInXML(FileAttachment fa) {
 		if (xmlEmbeddedFiles == null) {
 			xmlEmbeddedFiles = new ArrayList<>();
@@ -214,21 +234,26 @@ public class Invoice implements IExportableTransaction {
 
 	/** BT-18 */
 	@Override
-	/***
-	 *
-	 */
 	public IReferencedDocument getObjectIdentifierReferencedDocument() {
 		return objectIdentifierReferencedDocument;
 	}
 
 
-	/** BT-18 */
+	/**
+	 * set the object identifier (BT-18), its type code is set to 130 (invoicing data sheet)
+	 * @param dr the referenced object
+	 * @return fluent setter
+	 */
 	public Invoice setObjectIdentifierReferencedDocument(ReferencedDocument dr) {
 		dr.setTypeCode("130"); // Rechnungsdatenblatt
 		objectIdentifierReferencedDocument = dr;
 		return this;
 	}
 
+	/**
+	 * @param id the object identifier (BT-18)
+	 * @return fluent setter
+	 */
 	@JsonIgnore
 	public Invoice setObjectIdentifierReferencedDocument(String id) {
 		ReferencedDocument dr = new ReferencedDocument(id);
@@ -236,6 +261,11 @@ public class Invoice implements IExportableTransaction {
 		return this;
 	}
 
+	/**
+	 * @param id the object identifier (BT-18)
+	 * @param referenceTypeCode the scheme of the object identifier
+	 * @return fluent setter
+	 */
 	@JsonIgnore
 	public Invoice setObjectIdentifierReferencedDocument(String id, String referenceTypeCode) {
 		ReferencedDocument dr = new ReferencedDocument(id);
@@ -243,6 +273,12 @@ public class Invoice implements IExportableTransaction {
 		return setObjectIdentifierReferencedDocument(dr);
 	}
 
+	/**
+	 * @param id the object identifier (BT-18)
+	 * @param referenceTypeCode the scheme of the object identifier
+	 * @param issueDate the issue date of the referenced document
+	 * @return fluent setter
+	 */
 	@JsonIgnore
 	public Invoice setObjectIdentifierReferencedDocument(String id, String referenceTypeCode, Date issueDate) {
 		ReferencedDocument dr = new ReferencedDocument(id);
@@ -257,12 +293,21 @@ public class Invoice implements IExportableTransaction {
 	}
 
 
+	/**
+	 * set an additional referenced document, its type code is set to 916 (related document)
+	 * @param dr the referenced document
+	 * @return fluent setter
+	 */
 	public Invoice setRelatedReferencedDocument(ReferencedDocument dr) {
 		dr.setTypeCode("916"); // Referenzpapier
 		relatedReferenceDocument = dr;
 		return this;
 	}
 
+	/**
+	 * @param id the ID of the related document, see {@link #setRelatedReferencedDocument(ReferencedDocument)}
+	 * @return fluent setter
+	 */
 	@JsonIgnore
 	public Invoice setRelatedReferencedDocument(String id) {
 		ReferencedDocument dr = new ReferencedDocument(id);
@@ -270,6 +315,11 @@ public class Invoice implements IExportableTransaction {
 		return this;
 	}
 
+	/**
+	 * @param id the ID of the related document, see {@link #setRelatedReferencedDocument(ReferencedDocument)}
+	 * @param referenceTypeCode the reference type code of the document
+	 * @return fluent setter
+	 */
 	@JsonIgnore
 	public Invoice setRelatedReferencedDocument(String id, String referenceTypeCode) {
 		ReferencedDocument dr = new ReferencedDocument(id);
@@ -277,6 +327,12 @@ public class Invoice implements IExportableTransaction {
 		return setRelatedReferencedDocument(dr);
 	}
 
+	/**
+	 * @param id the ID of the related document, see {@link #setRelatedReferencedDocument(ReferencedDocument)}
+	 * @param referenceTypeCode the reference type code of the document
+	 * @param issueDate the issue date of the referenced document
+	 * @return fluent setter
+	 */
 	@JsonIgnore
 	public Invoice setRelatedReferencedDocument(String id, String referenceTypeCode, Date issueDate) {
 		ReferencedDocument dr = new ReferencedDocument(id);
@@ -286,6 +342,10 @@ public class Invoice implements IExportableTransaction {
 	}
 
 
+	/**
+	 * @param number the invoice number (BT-1)
+	 * @return fluent setter
+	 */
 	public Invoice setNumber(String number) {
 		this.number = number;
 		return this;
@@ -305,11 +365,20 @@ public class Invoice implements IExportableTransaction {
 		return this;
 	}
 
+	/**
+	 * make this a credit note (document type 381)
+	 * @return fluent setter
+	 */
 	public Invoice setCreditNote() {
 		documentCode = DocumentCodeTypeConstants.CREDITNOTE; // this value should somewhen be changed to Selfbilling
 		return this;
 	}
 
+	/**
+	 * make this a credit note (document type 381) for the given invoice
+	 * @param number the number of the invoice which is credited
+	 * @return fluent setter
+	 */
 	public Invoice setCreditNote(String number) {
 		setInvoiceReferencedDocumentID(number);
 		documentCode = DocumentCodeTypeConstants.CREDITNOTE;
@@ -321,6 +390,11 @@ public class Invoice implements IExportableTransaction {
 		return ownOrganisationFullPlaintextInfo;
 	}
 
+	/**
+	 * @param ownOrganisationFullPlaintextInfo the full sender institution name, details, manager and tax registration,
+	 * written as note with subject code REG
+	 * @return fluent setter
+	 */
 	public Invoice setOwnOrganisationFullPlaintextInfo(String ownOrganisationFullPlaintextInfo) {
 		this.ownOrganisationFullPlaintextInfo = ownOrganisationFullPlaintextInfo;
 		return this;
@@ -331,6 +405,10 @@ public class Invoice implements IExportableTransaction {
 		return referenceNumber;
 	}
 
+	/**
+	 * @param referenceNumber the buyer reference (BT-10), e.g. the Leitweg-ID
+	 * @return fluent setter
+	 */
 	public Invoice setReferenceNumber(String referenceNumber) {
 		this.referenceNumber = referenceNumber;
 		return this;
@@ -341,6 +419,10 @@ public class Invoice implements IExportableTransaction {
 		return shipToOrganisationID;
 	}
 
+	/**
+	 * @param shipToOrganisationID the ID of the consignee
+	 * @return fluent setter
+	 */
 	public Invoice setShipToOrganisationID(String shipToOrganisationID) {
 		this.shipToOrganisationID = shipToOrganisationID;
 		return this;
@@ -351,6 +433,10 @@ public class Invoice implements IExportableTransaction {
 		return shipToOrganisationName;
 	}
 
+	/**
+	 * @param shipToOrganisationName the name of the consignee
+	 * @return fluent setter
+	 */
 	public Invoice setShipToOrganisationName(String shipToOrganisationName) {
 		this.shipToOrganisationName = shipToOrganisationName;
 		return this;
@@ -362,6 +448,10 @@ public class Invoice implements IExportableTransaction {
 	}
 
 
+	/**
+	 * @param shipToStreet the street of the consignee
+	 * @return fluent setter
+	 */
 	public Invoice setShipToStreet(String shipToStreet) {
 		this.shipToStreet = shipToStreet;
 		return this;
@@ -372,6 +462,10 @@ public class Invoice implements IExportableTransaction {
 		return shipToZIP;
 	}
 
+	/**
+	 * @param shipToZIP the postcode of the consignee
+	 * @return fluent setter
+	 */
 	public Invoice setShipToZIP(String shipToZIP) {
 		this.shipToZIP = shipToZIP;
 		return this;
@@ -382,6 +476,10 @@ public class Invoice implements IExportableTransaction {
 		return shipToLocation;
 	}
 
+	/**
+	 * @param shipToLocation the city of the consignee
+	 * @return fluent setter
+	 */
 	public Invoice setShipToLocation(String shipToLocation) {
 		this.shipToLocation = shipToLocation;
 		return this;
@@ -392,6 +490,10 @@ public class Invoice implements IExportableTransaction {
 		return shipToCountry;
 	}
 
+	/**
+	 * @param shipToCountry the two character country ISO code of the consignee
+	 * @return fluent setter
+	 */
 	public Invoice setShipToCountry(String shipToCountry) {
 		this.shipToCountry = shipToCountry;
 		return this;
@@ -402,11 +504,19 @@ public class Invoice implements IExportableTransaction {
 		return deliveryTypeCode;
 	}
 
+	/**
+	 * @param deliveryTypeCode the delivery type code
+	 * @return fluent setter
+	 */
 	public Invoice setDeliveryTypeCode(String deliveryTypeCode) {
 		this.deliveryTypeCode = deliveryTypeCode;
 		return this;
 	}
 
+	/**
+	 * @return the ID of the buyer order referenced document, null if there is none
+	 * @deprecated use getBuyerOrderReferencedDocument().getIssuerAssignedID()
+	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	public String getBuyerOrderReferencedDocumentID() {
 		if (buyerOrderReferencedDocument == null) {
@@ -416,6 +526,10 @@ public class Invoice implements IExportableTransaction {
 		}
 	}
 
+	/**
+	 * @return the ID of the seller order referenced document, null if there is none
+	 * @deprecated use getSellerOrderReferencedDocument().getIssuerAssignedID()
+	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	public String getSellerOrderReferencedDocumentID() {
 		if (sellerOrderReferencedDocument == null) {
@@ -425,6 +539,11 @@ public class Invoice implements IExportableTransaction {
 		}
 	}
 
+	/**
+	 * @param sellerOrderReferencedDocumentID the ID of the seller order (BT-14)
+	 * @return fluent setter
+	 * @deprecated use setSellerOrderReferencedDocument() / getSellerOrderReferencedDocument().setIssuerAssignedID()
+	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	public Invoice setSellerOrderReferencedDocumentID(String sellerOrderReferencedDocumentID) {
 		if (sellerOrderReferencedDocument == null) {
@@ -435,7 +554,8 @@ public class Invoice implements IExportableTransaction {
 	}
 
 	/**
-	 * @param sellerOrderReferencedDocument the sellerOrderReferencedDocument to set
+	 * @param sellerOrderReferencedDocument the sales order reference (BT-14)
+	 * @return fluent setter
 	 */
 	public Invoice setSellerOrderReferencedDocument(ReferencedDocument sellerOrderReferencedDocument) {
 		this.sellerOrderReferencedDocument = sellerOrderReferencedDocument;
@@ -463,7 +583,8 @@ public class Invoice implements IExportableTransaction {
 	}
 
 	/**
-	 * @param buyerOrderReferencedDocument the buyerOrderReferencedDocument to set
+	 * @param buyerOrderReferencedDocument the purchase order reference (BT-13)
+	 * @return fluent setter
 	 */
 	public Invoice setBuyerOrderReferencedDocument(ReferencedDocument buyerOrderReferencedDocument) {
 		this.buyerOrderReferencedDocument = buyerOrderReferencedDocument;
@@ -513,6 +634,12 @@ public class Invoice implements IExportableTransaction {
 		}
 	}
 
+	/**
+	 * set the issue date of the first preceding invoice reference
+	 * @param issueDate the issue date of the referenced invoice
+	 * @return fluent setter
+	 * @deprecated use {@link #addInvoiceReferencedDocument(ReferencedDocument)}
+	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	public Invoice setInvoiceReferencedIssueDate(Date issueDate) {
 		if (invoiceReferencedDocuments == null) {
@@ -571,6 +698,8 @@ public class Invoice implements IExportableTransaction {
 
 
 	/***
+	 * @param ownTaxID the tax number of the sender
+	 * @return fluent setter
 	 * @deprecated use TradeParty::addTaxID instead
 	 */
 	@Deprecated
@@ -585,6 +714,8 @@ public class Invoice implements IExportableTransaction {
 	}
 
 	/***
+	 * @param ownVATID the VAT ID of the sender
+	 * @return fluent setter
 	 * @deprecated use TradeParty::addVATID instead
 	 * @see TradeParty
 	 */
@@ -601,6 +732,8 @@ public class Invoice implements IExportableTransaction {
 
 
 	/***
+	 * @param ownForeignOrganisationID the foreign organisation ID of the sender
+	 * @return fluent setter
 	 * @deprecated use TradeParty instead
 	 * @see TradeParty
 	 */
@@ -617,9 +750,10 @@ public class Invoice implements IExportableTransaction {
 
 
 	/***
+	 * @param ownOrganisationName the name of the sender
+	 * @return fluent setter
 	 * @deprecated use senders' TradeParty's name instead
 	 * @see TradeParty
-	 * @return fluent setter
 	 */
 	@Deprecated
 	public Invoice setOwnOrganisationName(String ownOrganisationName) {
@@ -669,6 +803,10 @@ public class Invoice implements IExportableTransaction {
 		return includedNotes;
 	}
 
+	/**
+	 * @param theList the notes including their subject codes, replacing all existing notes
+	 * @return fluent setter
+	 */
 	public Invoice setNotesWithSubjectCode(List<IncludedNote> theList) {
 		includedNotes = theList;
 		return this;
@@ -679,6 +817,10 @@ public class Invoice implements IExportableTransaction {
 		return currency;
 	}
 
+	/**
+	 * @param currency the invoice currency code (BT-5), e.g. EUR
+	 * @return fluent setter
+	 */
 	public Invoice setCurrency(String currency) {
 		this.currency = currency;
 		return this;
@@ -689,6 +831,10 @@ public class Invoice implements IExportableTransaction {
 		return taxCurrency;
 	}
 
+	/**
+	 * @param taxCurrency the VAT accounting currency code (BT-6), if different from the invoice currency
+	 * @return fluent setter
+	 */
 	public Invoice setTaxCurrency(String taxCurrency) {
 		this.taxCurrency = taxCurrency;
 		return this;
@@ -699,6 +845,10 @@ public class Invoice implements IExportableTransaction {
 		return taxConversionRate;
 	}
 
+	/**
+	 * @param taxConversionRate the rate to convert the invoice currency into the tax currency
+	 * @return fluent setter
+	 */
 	public Invoice setTaxConversionRate(BigDecimal taxConversionRate) {
 		this.taxConversionRate = taxConversionRate;
 		return this;
@@ -709,6 +859,10 @@ public class Invoice implements IExportableTransaction {
 		return taxConversionRateDateTime;
 	}
 
+	/**
+	 * @param taxConversionRateDateTime the date of the tax conversion rate
+	 * @return fluent setter
+	 */
 	public Invoice setTaxConversionRateDateTime(Date taxConversionRateDateTime) {
 		this.taxConversionRateDateTime = taxConversionRateDateTime;
 		return this;
@@ -719,6 +873,10 @@ public class Invoice implements IExportableTransaction {
 		return paymentTermDescription;
 	}
 
+	/**
+	 * @param paymentTermDescription the payment terms (BT-20)
+	 * @return fluent setter
+	 */
 	public Invoice setPaymentTermDescription(String paymentTermDescription) {
 		this.paymentTermDescription = paymentTermDescription;
 		return this;
@@ -729,6 +887,10 @@ public class Invoice implements IExportableTransaction {
 		return issueDate;
 	}
 
+	/**
+	 * @param issueDate the invoice issue date (BT-2)
+	 * @return fluent setter
+	 */
 	public Invoice setIssueDate(Date issueDate) {
 		this.issueDate = issueDate;
 		return this;
@@ -739,6 +901,10 @@ public class Invoice implements IExportableTransaction {
 		return dueDate;
 	}
 
+	/**
+	 * @param dueDate the payment due date (BT-9)
+	 * @return fluent setter
+	 */
 	public Invoice setDueDate(Date dueDate) {
 		this.dueDate = dueDate;
 		return this;
@@ -749,6 +915,10 @@ public class Invoice implements IExportableTransaction {
 		return deliveryDate;
 	}
 
+	/**
+	 * @param deliveryDate the actual delivery date (BT-72)
+	 * @return fluent setter
+	 */
 	public Invoice setDeliveryDate(Date deliveryDate) {
 		this.deliveryDate = deliveryDate;
 		return this;
@@ -759,6 +929,10 @@ public class Invoice implements IExportableTransaction {
 		return taxPointDate;
 	}
 
+	/**
+	 * @param taxPointDate the VAT point date (BT-7)
+	 * @return fluent setter
+	 */
 	public Invoice setTaxPointDate(Date taxPointDate) {
 		this.taxPointDate = taxPointDate;
 		return this;
@@ -833,6 +1007,11 @@ public class Invoice implements IExportableTransaction {
 	}
 
 	// Method to add a single ReferencedDocument for BG-3
+	/**
+	 * add a preceding invoice reference (BG-3)
+	 * @param doc the referenced invoice
+	 * @return fluent setter
+	 */
 	public Invoice addInvoiceReferencedDocument(ReferencedDocument doc) {
 		if (invoiceReferencedDocuments == null) {
 			invoiceReferencedDocuments = new ArrayList<>();
@@ -922,6 +1101,11 @@ public class Invoice implements IExportableTransaction {
 		return null;
 	}
 
+	/**
+	 * set the payment terms, replacing the first ones if already set
+	 * @param paymentTerm the payment terms
+	 * @return fluent setter
+	 */
 	public Invoice setPaymentTerms(IZUGFeRDPaymentTerms paymentTerm) {
 		if (paymentTerms.isEmpty()) {
 			paymentTerms.add(paymentTerm);
@@ -937,6 +1121,11 @@ public class Invoice implements IExportableTransaction {
 		return paymentTerms.toArray(new IZUGFeRDPaymentTerms[0]);
 	}
 
+	/**
+	 * set multiple payment terms (EXTENDED), replacing all existing ones
+	 * @param paymentTerms the payment terms
+	 * @return fluent setter
+	 */
 	public Invoice setExtendedPaymentTerms(IZUGFeRDPaymentTerms[] paymentTerms) {
 		this.paymentTerms.clear();
 		this.paymentTerms.addAll(Arrays.asList(paymentTerms));
@@ -944,7 +1133,8 @@ public class Invoice implements IExportableTransaction {
 	}
 
 	/**
-	 * Set multiple payment terms when using the EXTENDED profile.
+	 * Add payment terms, multiple payment terms are allowed in the EXTENDED profile.
+	 * @param paymentTerm the payment terms to add
 	 * @return fluent setter
 	 */
 	public Invoice addPaymentTerms(IZUGFeRDPaymentTerms paymentTerm) {
@@ -958,6 +1148,10 @@ public class Invoice implements IExportableTransaction {
 		return paymentReference;
 	}
 
+	/**
+	 * @param paymentReference the remittance information (BT-83)
+	 * @return fluent setter
+	 */
 	public Invoice setPaymentReference(String paymentReference) {
 		this.paymentReference = paymentReference;
 		return this;
@@ -983,6 +1177,10 @@ public class Invoice implements IExportableTransaction {
 		return endCustomerDeliveryAddress;
 	}
 
+	/**
+	 * @param endCustomerDeliveryAddress the ultimate delivery address (ram:UltimateShipToTradeParty, only ZUGFeRD 2)
+	 * @return fluent setter
+	 */
 	public Invoice setEndCustomerDeliveryAddress(TradeParty endCustomerDeliveryAddress) {
 		this.endCustomerDeliveryAddress = endCustomerDeliveryAddress;
 		return this;
@@ -1165,6 +1363,10 @@ public class Invoice implements IExportableTransaction {
 		return detailedDeliveryDateStart;
 	}
 
+	/**
+	 * @param dt the beginning of the document level delivery period (BT-73)
+	 * @return fluent setter
+	 */
 	public Invoice setDetailedDeliveryPeriodFrom(Date dt) {
 		detailedDeliveryDateStart = dt;
 		return this;
@@ -1175,6 +1377,10 @@ public class Invoice implements IExportableTransaction {
 		return detailedDeliveryPeriodEnd;
 	}
 
+	/**
+	 * @param dt the end of the document level delivery period (BT-74)
+	 * @return fluent setter
+	 */
 	public Invoice setDetailedDeliveryPeriodTo(Date dt) {
 		detailedDeliveryPeriodEnd = dt;
 		return this;
@@ -1194,6 +1400,11 @@ public class Invoice implements IExportableTransaction {
 		return this;
 	}
 
+	/**
+	 * add notes including their subject codes
+	 * @param notes the notes to add, null is ignored
+	 * @return fluent setter
+	 */
 	public Invoice addNotes(Collection<IncludedNote> notes) {
 		if (notes == null) {
 			return this;
@@ -1330,6 +1541,10 @@ public class Invoice implements IExportableTransaction {
 		return specifiedProcuringProjectID;
 	}
 
+	/**
+	 * @param specifiedProcuringProjectID the project reference (BT-11)
+	 * @return fluent setter
+	 */
 	public Invoice setSpecifiedProcuringProjectID(String specifiedProcuringProjectID) {
 		this.specifiedProcuringProjectID = specifiedProcuringProjectID;
 		return this;
@@ -1350,7 +1565,7 @@ public class Invoice implements IExportableTransaction {
 
 	/**
 	 * @deprecated use setDespatchAdviceReferenced / getDespatchAdviceReferenced.setIssuerAssignedID
-	 * @param despatchAdviceReferencedDocumentID
+	 * @param despatchAdviceReferencedDocumentID the ID of the despatch advice (BT-16)
 	 * @return fluent setter
 	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
@@ -1404,8 +1619,8 @@ public class Invoice implements IExportableTransaction {
 
 	/**
 	 * @deprecated use setDeliveryNoteReferenced / getDeliveryNoteReferenced.setFormattedIssueDateTime
-	 * @param deliveryNoteReferencedDocumentDate
-	 * @return
+	 * @param deliveryNoteReferencedDocumentDate the issue date of the delivery note
+	 * @return fluent setter
 	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	public Invoice setDeliveryNoteReferencedDocumentDate(Date deliveryNoteReferencedDocumentDate) {
@@ -1455,6 +1670,10 @@ public class Invoice implements IExportableTransaction {
 		return specifiedProcuringProjectName;
 	}
 
+	/**
+	 * @param specifiedProcuringProjectName the project name
+	 * @return fluent setter
+	 */
 	public Invoice setSpecifiedProcuringProjectName(String specifiedProcuringProjectName) {
 		this.specifiedProcuringProjectName = specifiedProcuringProjectName;
 		return this;
@@ -1481,11 +1700,19 @@ public class Invoice implements IExportableTransaction {
 		return creditorReferenceID;
 	}
 
+	/**
+	 * @param creditorReferenceID the bank assigned creditor identifier (BT-90)
+	 * @return fluent setter
+	 */
 	public Invoice setCreditorReferenceID(String creditorReferenceID) {
 		this.creditorReferenceID = creditorReferenceID;
 		return this;
 	}
 
+	/**
+	 * @param id the business process identifier (BT-23), e.g. "B1" or a URN
+	 * @return fluent setter
+	 */
 	public Invoice setBusinessProcessId(String id) {
   		this.businessProcessId = id;
   		return this;
@@ -1496,6 +1723,10 @@ public class Invoice implements IExportableTransaction {
   		return businessProcessId;
 	}
 
+	/**
+	 * @param id the buyer accounting reference (BT-19)
+	 * @return fluent setter
+	 */
 	public Invoice setAccountingReference(String id) {
   		this.accountingReference = id;
   		return this;

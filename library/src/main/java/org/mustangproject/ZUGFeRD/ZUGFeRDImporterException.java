@@ -18,6 +18,9 @@
  *********************************************************************** */
 package org.mustangproject.ZUGFeRD;
 
+/**
+ * thrown if a ZUGFeRD/Factur-X file can not be imported
+ */
 public class ZUGFeRDImporterException extends RuntimeException {
 	private static final long serialVersionUID = 1L;
 }

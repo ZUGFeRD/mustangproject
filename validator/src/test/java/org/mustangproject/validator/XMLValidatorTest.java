@@ -721,7 +721,7 @@ public class XMLValidatorTest extends ResourceCase {
 		});
 		try {
 			for ( String schema : Arrays.asList("/BASIC/Factur-X_BASIC.xsd", "/BASIC-WL/Factur-X_BASICWL.xsd", "/MINIMUM/Factur-X_MINIMUM.xsd", "/EN16931/Factur-X_EN16931.xsd", "/EXTENDED/Factur-X_EXTENDED.xsd") ) {
-				URL schemaFile = Thread.currentThread().getContextClassLoader().getResource("schema/" + XMLValidator.currentZFVersionDir + schema);
+				URL schemaFile = Thread.currentThread().getContextClassLoader().getResource("schema/" + XMLValidator.CURRENT_ZF_VERSION_DIR + schema);
 				sf.newSchema(schemaFile);
 			}
 		} catch (SAXException e1) {

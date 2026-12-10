@@ -3,6 +3,9 @@ package org.mustangproject;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+/**
+ * a file to be embedded in the PDF or (base64 encoded) in the XML, e.g. a timesheet
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class FileAttachment {
@@ -21,6 +24,13 @@ public class FileAttachment {
 
 	}
 
+	/**
+	 * @param filename the name of the file
+	 * @param mimetype the MIME type, e.g. application/pdf
+	 * @param relation the AFRelationship of the file in the PDF, e.g. Supplement or Data
+	 * @param data the contents of the file
+	 * @param description the description of the file
+	 */
 	public FileAttachment(String filename, String mimetype, String relation, byte[] data, String description) {
 		this.filename = filename;
 		this.mimetype = mimetype;
@@ -29,6 +39,12 @@ public class FileAttachment {
 		this.description = description;
 	}
 
+	/**
+	 * @param filename the name of the file
+	 * @param mimetype the MIME type, e.g. application/pdf
+	 * @param relation the AFRelationship of the file in the PDF, e.g. Supplement or Data
+	 * @param data the contents of the file
+	 */
 	public FileAttachment(String filename, String mimetype, String relation, byte[] data) {
 		this.filename = filename;
 		this.mimetype = mimetype;
@@ -36,6 +52,11 @@ public class FileAttachment {
 		this.data = data;
 	}
 
+	/**
+	 * @param filename the name of the file
+	 * @param mimetype the MIME type, e.g. application/pdf
+	 * @param data the contents of the file
+	 */
 	public FileAttachment(String filename, String mimetype, byte[] data) {
 		this.filename = filename;
 		this.mimetype = mimetype;
@@ -46,6 +67,10 @@ public class FileAttachment {
 		return description;
 	}
 
+	/**
+	 * @param description the description of the file
+	 * @return fluent setter
+	 */
 	public FileAttachment setDescription(String description) {
 		this.description = description;
 		return this;
@@ -55,6 +80,10 @@ public class FileAttachment {
 		return filename;
 	}
 
+	/**
+	 * @param filename the name of the file
+	 * @return fluent setter
+	 */
 	public FileAttachment setFilename(String filename) {
 		this.filename = filename;
 		return this;
@@ -64,6 +93,10 @@ public class FileAttachment {
 		return mimetype;
 	}
 
+	/**
+	 * @param mimetype the MIME type, e.g. application/pdf
+	 * @return fluent setter
+	 */
 	public FileAttachment setMimetype(String mimetype) {
 		this.mimetype = mimetype;
 		return this;
@@ -104,6 +137,10 @@ public class FileAttachment {
 		return data;
 	}
 
+	/**
+	 * @param data the contents of the file
+	 * @return fluent setter
+	 */
 	public FileAttachment setData(byte[] data) {
 		this.data = data;
 		return this;

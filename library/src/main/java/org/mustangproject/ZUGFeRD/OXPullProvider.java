@@ -36,8 +36,14 @@ import org.mustangproject.FileAttachment;
 import org.mustangproject.ReferencedDocument;
 import org.mustangproject.XMLTools;
 
+/**
+ * generates Order-X XML
+ */
 public class OXPullProvider extends ZUGFeRD2PullProvider {
 
+	/**
+	 * creates a provider for the Order-X basic profile
+	 */
 	public OXPullProvider() {
 		profile = Profiles.getByName(EStandard.ORDER_X, "basic", 1);
 	}

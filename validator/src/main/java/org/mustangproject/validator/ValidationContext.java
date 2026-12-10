@@ -29,19 +29,35 @@ public class ValidationContext {
 	private boolean hasPDF;
 	private String filename;
 
+	/**
+	 * creates an empty, valid context
+	 * @param log the slf4j logger to report findings to, may be null to not log anything
+	 */
 	public ValidationContext(Logger log) {
 		logger = log;
 		results = new Vector<>();
 	}
 
+	/**
+	 * mark that the validated file is a PDF, i.e. the XML is embedded and not standalone
+	 */
 	public void setHasPDF() {
 		hasPDF = true;
 	}
 
+	/**
+	 * @return true if the validated file is a PDF
+	 */
 	public boolean hasPDF() {
 		return hasPDF;
 	}
 
+	/**
+	 * add a finding to the results. Errors, exceptions and fatal errors, and warnings if fail on warnings
+	 * is enabled, render the file invalid.
+	 * @param vr the finding
+	 * @throws IrrecoverableValidationError if the finding is fatal or an exception, so the validation can not continue
+	 */
 	public void addResultItem(ValidationResultItem vr) throws IrrecoverableValidationError {
 		results.add(vr);
 
@@ -69,10 +85,17 @@ public class ValidationContext {
 
 	}
 
+	/**
+	 * remove the XML added via {@link #addCustomXML(String)}
+	 */
 	public void clearCustomXML() {
 		customXML = "";
 	}
 
+	/**
+	 * add XML to the validation report, e.g. the info section of a validator
+	 * @param XML the XML fragment to append
+	 */
 	public void addCustomXML(String XML) {
 		customXML += XML;
 	}
@@ -85,16 +108,31 @@ public class ValidationContext {
 		this.format = format;
 	}
 
+	/**
+	 * set the generation of the validated format, see {@link #getGeneration()}
+	 * @param version the generation, e.g. "1" for ZUGFeRD 1 or "2" for ZUGFeRD 2/Factur-X/XRechnung
+	 * @return this context, for a fluent interface
+	 */
 	public ValidationContext setGeneration(String version) {
 		this.generation = version;
 		return this;
 	}
 
+	/**
+	 * set the profile (guideline ID) of the validated invoice
+	 * @param profile the profile, leading and trailing whitespace is removed
+	 * @return this context, for a fluent interface
+	 */
 	public ValidationContext setProfile(String profile) {
 		this.profile = profile.trim();
 		return this;
 	}
 
+	/**
+	 * set the signature of the validated file
+	 * @param signature the signature, e.g. the PDF producer
+	 * @return this context, for a fluent interface
+	 */
 	public ValidationContext setSignature(String signature) {
 		this.signature = signature;
 		return this;
@@ -120,6 +158,9 @@ public class ValidationContext {
 		return isValid;
 	}
 
+	/**
+	 * remove all results and custom XML and mark the context as valid again, so it can be reused for another file
+	 */
 	public void clear() {
 		results.clear();
 		isValid = true;
@@ -187,6 +228,9 @@ public class ValidationContext {
 		return String.join(",", errorIDs);
 	}
 
+	/**
+	 * mark the validated file as invalid without adding a finding
+	 */
 	public void setInvalid() {
 		isValid = false;
 	}
@@ -198,6 +242,9 @@ public class ValidationContext {
 	public void setFilename(String filename) {
 		this.filename = filename;
 	}
+	/**
+	 * @return the name of the validated file, empty if there is none
+	 */
 	public String getFilename() {
 		if (filename == null) {
 			return "";

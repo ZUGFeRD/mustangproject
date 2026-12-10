@@ -31,6 +31,9 @@ public class StatRun {
 	private BigDecimal total = BigDecimal.ZERO;
 	private boolean checkFileExt = true;
 
+	/**
+	 * check all files, not only those with a PDF or XML file extension
+	 */
 	public void ignoreFileExtension() {
 		checkFileExt = false;
 	}
@@ -43,18 +46,31 @@ public class StatRun {
 		return !checkFileExt;
 	}
 
+	/**
+	 * count a checked file
+	 */
 	public void incFileCount() {
 		fileCount++;
 	}
 
+	/**
+	 * count a PDF file
+	 */
 	public void incPDFCount() {
 		pdfCount++;
 	}
 
+	/**
+	 * count a ZUGFeRD/Factur-X file
+	 * @param version the ZUGFeRD version of the file (not yet evaluated)
+	 */
 	public void incZUGFeRDCount(int version) {
 		horseCount++;
 	}
 
+	/**
+	 * count a visited directory
+	 */
 	public void incDirCount() {
 		dirCount++;
 	}
@@ -103,6 +119,10 @@ public class StatRun {
 		return ".";
 	}
 
+	/**
+	 * add an invoice amount to the total
+	 * @param delta the amount to add
+	 */
 	public void incTotal(BigDecimal delta) {
 		total = total.add(delta);
 	}

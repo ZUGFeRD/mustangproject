@@ -68,8 +68,14 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+/**
+ * renders invoice XML as HTML or PDF
+ */
 public class ZUGFeRDVisualizer {
 
+	/**
+	 * the language of the rendering
+	 */
 	public enum Language {
 		EN,
 		FR,
@@ -102,6 +108,9 @@ public class ZUGFeRDVisualizer {
 
 	private boolean showBTs;
 
+	/**
+	 * creates a visualizer
+	 */
 	public ZUGFeRDVisualizer() {
 		mFactory = XMLTools.getTransformerFactory();
 		mFactory.setURIResolver(new ClasspathResourceURIResolver());
@@ -116,6 +125,13 @@ public class ZUGFeRDVisualizer {
 	}
 
 
+	/**
+	 * @param xmlFilename the name of the XML file
+	 * @param lang the language of the rendering
+	 * @return the invoice rendered as HTML
+	 * @throws IOException if the file can not be read
+	 * @throws TransformerException if the transformation fails
+	 */
 	public String visualize(String xmlFilename, Language lang)
 		throws IOException, TransformerException {
 		try (FileInputStream fis = new FileInputStream(xmlFilename)) {
@@ -123,6 +139,13 @@ public class ZUGFeRDVisualizer {
 		}
 	}
 
+	/**
+	 * @param inputXml the XML, the stream is not closed
+	 * @param lang the language of the rendering
+	 * @return the invoice rendered as HTML
+	 * @throws IOException if the stream can not be read
+	 * @throws TransformerException if the transformation fails
+	 */
 	public String visualize(InputStream inputXml, Language lang)
 		throws IOException, TransformerException {
 		initTemplates(lang);
@@ -267,10 +290,20 @@ public class ZUGFeRDVisualizer {
 		return baos.toString(StandardCharsets.UTF_8);
 	}
 
+	/**
+	 * render the invoice as PDF in German
+	 * @param xmlFilename the name of the XML file
+	 * @param pdfFilename the name of the PDF file to write
+	 */
 	public void toPDF(String xmlFilename, String pdfFilename) {
 		toPDF(xmlFilename, pdfFilename, Language.DE);
 	}
 
+	/**
+	 * @param xmlFilename the name of the XML file
+	 * @param pdfFilename the name of the PDF file to write
+	 * @param lang the language of the rendering
+	 */
 	public void toPDF(String xmlFilename, String pdfFilename, Language lang) {
 
 		// the writing part
@@ -299,10 +332,19 @@ public class ZUGFeRDVisualizer {
 		});
 	}
 
+	/**
+	 * @param xmlContent the XML of the invoice
+	 * @return the invoice rendered as PDF in German
+	 */
 	public byte[] toPDF(String xmlContent) {
 		return toPDF(xmlContent, Language.DE);
 	}
 
+	/**
+	 * @param xmlContent the XML of the invoice
+	 * @param lang the language of the rendering
+	 * @return the invoice rendered as PDF
+	 */
 	public byte[] toPDF(String xmlContent, Language lang) {
 
 		String fopInput = null;

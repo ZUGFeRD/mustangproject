@@ -72,6 +72,11 @@ public class Item implements IZUGFeRDExportableItem {
 	public Item() {
 	}
 
+	/**
+	 * create an item from the line item XML of an imported CII or UBL invoice
+	 * @param itemChilds the child nodes of the line item element
+	 * @param recalcPrice true to calculate the price from line total and quantity
+	 */
 	public Item(NodeList itemChilds, boolean recalcPrice) {
 		NodeMap itemMap = new NodeMap(itemChilds);
 
@@ -523,6 +528,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return sellerOrderReferencedDocument;
 	}
 
+	/**
+	 * @param rd the seller order referenced document of this item
+	 * @return fluent setter
+	 */
 	public Item setSellerOrderReferencedDocument(ReferencedDocument rd) {
 		sellerOrderReferencedDocument = rd;
 		return this;
@@ -533,6 +542,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return buyerOrderReferencedDocument;
 	}
 
+	/**
+	 * @param rd the buyer order referenced document of this item
+	 * @return fluent setter
+	 */
 	public Item setBuyerOrderReferencedDocument(ReferencedDocument rd) {
 		buyerOrderReferencedDocument = rd;
 		return this;
@@ -543,6 +556,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return contractReferencedDocument;
 	}
 
+	/**
+	 * @param rd the contract referenced document of this item
+	 * @return fluent setter
+	 */
 	public Item setContractReferencedDocument(ReferencedDocument rd) {
 		contractReferencedDocument = rd;
 		return this;
@@ -554,6 +571,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return lineTotalAmount;
 	}
 
+	/**
+	 * @param theList the notes including their subject codes, replacing all existing notes
+	 * @return fluent setter
+	 */
 	public Item setNotesWithSubjectCode(List<IncludedNote> theList) {
 		includedNotes = theList;
 		return this;
@@ -590,11 +611,19 @@ public class Item implements IZUGFeRDExportableItem {
 		return tax;
 	}
 
+	/**
+	 * @param tax the VAT amount of this item
+	 * @return fluent setter
+	 */
 	public Item setTax(BigDecimal tax) {
 		this.tax = tax;
 		return this;
 	}
 
+	/**
+	 * @param id the line ID (BT-126)
+	 * @return fluent setter
+	 */
 	public Item setId(String id) {
 		this.id = id;
 		return this;
@@ -610,6 +639,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return price;
 	}
 
+	/**
+	 * @param price the net unit price (BT-146)
+	 * @return fluent setter
+	 */
 	public Item setPrice(BigDecimal price) {
 		this.price = price;
 		return this;
@@ -621,6 +654,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return basisQuantity;
 	}
 
+	/**
+	 * @param basis the base quantity the price refers to (BT-149)
+	 * @return fluent setter
+	 */
 	public Item setBasisQuantity(BigDecimal basis) {
 		this.basisQuantity = basis;
 		return this;
@@ -632,6 +669,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return quantity;
 	}
 
+	/**
+	 * @param quantity the invoiced quantity (BT-129)
+	 * @return fluent setter
+	 */
 	public Item setQuantity(BigDecimal quantity) {
 		this.quantity = quantity;
 		return this;
@@ -689,6 +730,10 @@ public class Item implements IZUGFeRDExportableItem {
 		return notes.toArray(new String[0]);
 	}
 
+	/**
+	 * @param product the product of this item
+	 * @return fluent setter
+	 */
 	public Item setProduct(Product product) {
 		this.product = product;
 		return this;
@@ -835,6 +880,11 @@ public class Item implements IZUGFeRDExportableItem {
 	}
 
 
+	/**
+	 * add notes including their subject codes
+	 * @param notes the notes to add, null is ignored
+	 * @return fluent setter
+	 */
 	public IZUGFeRDExportableItem addNotes(Collection<IncludedNote> notes) {
 		if (notes == null) {
 			return this;
