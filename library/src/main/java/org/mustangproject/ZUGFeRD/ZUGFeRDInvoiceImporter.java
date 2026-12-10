@@ -185,16 +185,19 @@ public class ZUGFeRDInvoiceImporter {
 
 			try (PDDocument doc = Loader.loadPDF(pdfStream.readAllBytes())) {
 				// PDDocumentInformation info = doc.getDocumentInformation();
-				final PDDocumentNameDictionary names = new PDDocumentNameDictionary(doc.getDocumentCatalog());
-				//start
 
-				if (doc.getDocumentCatalog() == null || doc.getDocumentCatalog().getMetadata() == null) {
+				if (doc.getDocumentCatalog() == null) {
 					LOGGER.info("no-xmlpart");
 					return;
 				}
 
-				try (InputStream XMP = doc.getDocumentCatalog().getMetadata().exportXMPMetadata()) {
-					xmpString = new String(XMLTools.getBytesFromStream(XMP), StandardCharsets.UTF_8);
+				final PDDocumentNameDictionary names = new PDDocumentNameDictionary(doc.getDocumentCatalog());
+				//start
+
+				if (doc.getDocumentCatalog().getMetadata() != null) {
+					try (InputStream XMP = doc.getDocumentCatalog().getMetadata().exportXMPMetadata()) {
+						xmpString = new String(XMLTools.getBytesFromStream(XMP), StandardCharsets.UTF_8);
+					}
 				}
 
 				final PDEmbeddedFilesNameTreeNode etn = names.getEmbeddedFiles();
