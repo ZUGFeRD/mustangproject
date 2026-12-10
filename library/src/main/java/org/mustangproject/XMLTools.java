@@ -7,6 +7,7 @@ import java.math.RoundingMode;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -97,11 +98,49 @@ public class XMLTools extends XMLWriter {
 	}
 
 	/**
-	 * @param schemaFile the XML schema
-	 * @return a validator for the schema which treats warnings as errors
-	 * @throws SAXException if the schema can not be read
+	 * compiled schemas by URL: compiling e.g. the Factur-X or UBL XSDs takes far longer than validating
+	 * an invoice with them, and a {@link Schema} is immutable and thread-safe
+	 */
+	private static final ConcurrentHashMap<String, Schema> SCHEMA_CACHE = new ConcurrentHashMap<>();
+
+	/**
+	 * @param schemaFile the XML schema, compiled on first use and then cached for the lifetime of the JVM
+	 * @return a new validator for the schema
+	 * @throws SAXException if the schema can not be read; a schema that can not be compiled is not cached
 	 */
 	public static Validator getValidator(URL schemaFile) throws SAXException {
+		Schema schema;
+		if (schemaFile == null) {
+			schema = compileSchema(null);
+		} else {
+			String key = schemaFile.toExternalForm();
+			schema = SCHEMA_CACHE.get(key);
+			if (schema == null) {
+				// compiled outside of the map, so a slow compilation does not block other schemas;
+				// two threads may compile the same schema once concurrently, which is harmless
+				schema = compileSchema(schemaFile);
+				Schema previous = SCHEMA_CACHE.putIfAbsent(key, schema);
+				if (previous != null) {
+					schema = previous;
+				}
+			}
+		}
+
+		Validator validator = schema.newValidator();
+		try {
+			validator.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+		} catch (SAXNotSupportedException | SAXNotRecognizedException e) {
+			// ignore
+		}
+		return validator;
+	}
+
+	/**
+	 * @param schemaFile the XML schema
+	 * @return the compiled schema, warnings while compiling it are treated as errors
+	 * @throws SAXException if the schema can not be read
+	 */
+	private static Schema compileSchema(URL schemaFile) throws SAXException {
 		SchemaFactory schemaFactory = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
 		schemaFactory.setErrorHandler(new ErrorHandler() {
 			@Override
@@ -124,15 +163,7 @@ public class XMLTools extends XMLWriter {
 		} catch (SAXNotSupportedException | SAXNotRecognizedException e) {
 			// ignore
 		}
-		Schema schema = schemaFactory.newSchema(schemaFile);
-
-		Validator validator = schema.newValidator();
-		try {
-			validator.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-		} catch (SAXNotSupportedException | SAXNotRecognizedException e) {
-			// ignore
-		}
-		return validator;
+		return schemaFactory.newSchema(schemaFile);
 	}
 
 	/**
