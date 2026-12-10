@@ -62,6 +62,7 @@ public class XMLValidator extends Validator {
 	boolean disableArithmeticCheck;
 	boolean disableXRechnungXSDValidation;
 	private boolean contentSet;
+	protected static String currentZFVersionDir = "ZF_260";
 
 	public XMLValidator(ValidationContext ctx) {
 		super(ctx);
@@ -214,7 +215,6 @@ public class XMLValidator extends Validator {
 				boolean isExtended = false;
 				boolean isExtendedFR = false;
 				boolean isXRechnung = false;
-				String currentZFVersionDir = "ZF_250";
 				String currentXPZ12VersionDir = "XP_Z12_014";
 				int mainSchematronSectionErrorTypeCode = 4;
 				String xsltFilename = null;
@@ -267,19 +267,19 @@ public class XMLValidator extends Validator {
 					}
 					if (isMiniumum) {
 						LOGGER.debug("is Minimum");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/MINIMUM/FACTUR-X_MINIMUM.xsd", 18, EPart.fx);
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/MINIMUM/Factur-X_MINIMUM.xsd", 18, EPart.fx);
 						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_MINIMUM.xslt";
 					} else if (isBasicWithoutLines) {
 						LOGGER.debug("is Basic/WL");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/BASIC-WL/FACTUR-X_BASICWL.xsd", 18, EPart.fx);
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/BASIC-WL/Factur-X_BASICWL.xsd", 18, EPart.fx);
 						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_BASIC-WL.xslt";
 					} else if (isBasic) {
 						LOGGER.debug("is Basic");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/BASIC/FACTUR-X_BASIC.xsd", 18, EPart.fx);
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/BASIC/Factur-X_BASIC.xsd", 18, EPart.fx);
 						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_BASIC.xslt";
 					} else if (isEN16931) {
 						LOGGER.debug("is EN16931");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EN16931/FACTUR-X_EN16931.xsd", 18, EPart.fx);
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EN16931/Factur-X_EN16931.xsd", 18, EPart.fx);
 						xsltFilename = "/xslt/" + currentZFVersionDir + "/FACTUR-X_EN16931.xslt";
 					} else if (isXRechnung) {
 						LOGGER.debug("is XRechnung");
@@ -288,12 +288,12 @@ public class XMLValidator extends Validator {
 							XRechnung is a EN16931 subset so the validation vis a vis FACTUR-X_EN16931.xslt=schematron also has to pass
 						*/
 						if (!disableXRechnungXSDValidation) {
-							validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EN16931/FACTUR-X_EN16931.xsd", 18, EPart.fx);
+							validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EN16931/Factur-X_EN16931.xsd", 18, EPart.fx);
 						}
 						XrechnungSeverity = ESeverity.error;
 					} else if (isExtended) {
 						LOGGER.debug("is EXTENDED");
-						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EXTENDED/FACTUR-X_EXTENDED.xsd", 18, EPart.fx);
+						validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), currentZFVersionDir + "/EXTENDED/Factur-X_EXTENDED.xsd", 18, EPart.fx);
 						if (isExtendedFR) {
 							xsltFilename = "/xslt/" + currentXPZ12VersionDir + "/EXTENDED-CTC-FR-CII_V1.4.04.xslt";
 						} else {

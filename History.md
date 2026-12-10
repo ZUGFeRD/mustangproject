@@ -1,5 +1,6 @@
 2.28.0
 =======
+2026-12-10
 
 - #1331 new CII visualization
 - #1338 Nullpointer in ZugferdInvoiceImporter
@@ -13,6 +14,7 @@
 - #1367 Support ZUGFeRD 2.6
 - #1337 Add comprehensive tests to pin current date/time handling
 - #1159 A single malformed decimal field aborts the entire invoice import
+- #1370 Some invalid PDFs can not be imported
 
 
 2.27.0
