@@ -24,8 +24,8 @@
   <renderers>
     <renderer mime="application/pdf">
       <fonts>
-        <!-- https://xmlgraphics.apache.org/fop/1.1/fonts.html auto-embed -->
-        <auto-detect/>
+        <!-- no <auto-detect/>: scanning the system fonts took seconds per PDF, and the stylesheets
+             only use the fonts configured below (https://xmlgraphics.apache.org/fop/1.1/fonts.html) -->
         <font kerning="yes" embed-url="classpath:fonts/SourceSansPro-Regular.ttf" embedding-mode="subset">
           <font-triplet name="SourceSansPro" style="normal" weight="400"/>
         </font>

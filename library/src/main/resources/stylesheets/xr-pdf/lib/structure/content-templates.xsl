@@ -382,25 +382,16 @@
     </xsl:if>
   </xsl:template>
 
-  <!-- Attachments: only permitted MIME types are embedded and linked, and the file name
-       is reduced to a whitelist of characters with a matching extension, see
-       attachment-functions.xsl (GHSA-5mj9-cgm5-f5x2: Apache FOP turns embedded-file: links
-       into a JavaScript action and puts the URI-decoded file name into a script string
-       without escaping it). -->
+  <!-- Attachments: only permitted MIME types are embedded (see binary-declaration), and the
+       file name is reduced to a whitelist of characters with a matching extension, see
+       attachment-functions.xsl (GHSA-5mj9-cgm5-f5x2).
+       The name is not linked: Apache FOP turns embedded-file: links into a JavaScript action,
+       which is not permitted in PDF/A (and puts the URI-decoded file name into a script
+       string without escaping it). The attachment remains reachable via the PDF's
+       attachment pane, as in the CII visualization. -->
   <xsl:template match="*|@*" mode="binary">
     <xsl:param name="identifier"/>
-    <xsl:variable name="filename" select="xrv:attachment-filename($identifier, @mime_code)"/>
-    <xsl:choose>
-      <xsl:when test="xrv:attachment-mime(@mime_code) != '' and normalize-space(.) != ''">
-        <fo:basic-link>
-          <xsl:attribute name="external-destination">url(embedded-file:<xsl:value-of select="$filename"/>)</xsl:attribute>
-          <xsl:value-of select="$filename"/>
-        </fo:basic-link>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:value-of select="$filename"/>
-      </xsl:otherwise>
-    </xsl:choose>
+    <xsl:value-of select="xrv:attachment-filename($identifier, @mime_code)"/>
   </xsl:template>
 
   <xsl:template match="*|@*" mode="binary-declaration">

@@ -215,11 +215,10 @@ public class VisualizationTest extends ResourceCase {
 
 	@Test
 	public void testUBLPDFVisualizationDoesNotInjectScript() throws Exception {
+		// the attachment is embedded under its sanitized name, but not linked: FOP would create a
+		// JavaScript action for the link, which is not permitted in PDF/A
 		java.util.List<String> scripts = pdfProbe(ublScriptInjectionProbe("image/png", PROBE_FILENAME_PDF), "script-injection-probe-ubl.de.pdf", PROBE_FILENAME_SAFE);
-		assertEquals(1, scripts.size(), "expected exactly one attachment link: " + scripts);
-		String js = scripts.get(0);
-		assertTrue(js.contains("cName:\"" + PROBE_FILENAME_SAFE + "\""), "unexpected script: " + js);
-		assertEquals(2, js.chars().filter(c -> c == '"').count(), "file name broke out of the script string: " + js);
+		assertEquals(java.util.List.of(), scripts);
 	}
 
 	@Test
