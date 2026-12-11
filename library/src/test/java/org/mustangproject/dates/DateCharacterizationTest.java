@@ -668,6 +668,7 @@ class DateCharacterizationTest {
 			assertEquals(date(2024, 1, 25), issueDate(item.getContractReferencedDocument()), "line contract");
 			assertEquals(1, item.getReferencedDocuments().length, "line referenced documents");
 			assertEquals(date(2024, 1, 26), issueDate(item.getReferencedDocuments()[0]), "line referenced document");
+			// line additional references are read back since #1345
 			assertEquals(1, item.getAdditionalReferences().length, "line additional references");
 			assertEquals(date(2024, 1, 27), issueDate(item.getAdditionalReferences()[0]), "line additional reference");
 			assertEquals(date(2024, 1, 28), issueDate(item.getDespatchAdviceReferencedDocument()), "line despatch advice");

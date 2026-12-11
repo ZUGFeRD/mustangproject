@@ -5,10 +5,19 @@ import org.mustangproject.util.DateConversion;
 import java.time.LocalDate;
 import java.util.Date;
 
+/**
+ * payment terms of an invoice
+ */
 public interface IZUGFeRDPaymentTerms {
 
+	/**
+	 * @return the payment terms text
+	 */
 	String getDescription();
 
+	/**
+	 * @return the due date
+	 */
 	Date getDueDate();
 
 	/**
@@ -21,5 +30,8 @@ public interface IZUGFeRDPaymentTerms {
 		return DateConversion.toLocalDate(getDueDate());
 	}
 
+	/**
+	 * @return the discount terms, e.g. a skonto, null if there are none
+	 */
 	IZUGFeRDPaymentDiscountTerms getDiscountTerms();
 }

@@ -18,6 +18,10 @@ public class LineCalculator {
 	protected BigDecimal itemCharge = BigDecimal.ZERO;
 	protected BigDecimal allowanceItemTotal = BigDecimal.ZERO;
 
+	/**
+	 * calculates price, totals and VAT of the given item
+	 * @param currentItem the item to calculate
+	 */
 	public LineCalculator(IZUGFeRDExportableItem currentItem) {
 		// Compute basisQuantity first so it can be used for item-level allowance/charge context
 		BigDecimal basisQuantity = currentItem.getBasisQuantity().compareTo(BigDecimal.ZERO) == 0
@@ -135,25 +139,43 @@ public class LineCalculator {
 		return priceGross;
 	}
 
+	/**
+	 * @param b the line level allowance amount to add
+	 */
 	public void addLineAllowance(BigDecimal b) {
 		lineAllowance = lineAllowance.add(b);
 	}
 
+	/**
+	 * @param b the line level charge amount to add
+	 */
 	public void addLineCharge(BigDecimal b) {
 		lineCharge = lineCharge.add(b);
 	}
 
+	/**
+	 * @param b the item (price) level allowance amount to add
+	 */
 	public void addItemAllowance(BigDecimal b) {
 		itemAllowance = itemAllowance.add(b);
 	}
 
+	/**
+	 * @param b the item (price) level charge amount to add
+	 */
 	public void addItemCharge(BigDecimal b) {
 		itemCharge = itemCharge.add(b);
 	}
 
+	/**
+	 * @param b the amount to add to the total of item level allowances
+	 */
 	public void addAllowanceItemTotal(BigDecimal b) {
 		allowanceItemTotal = allowanceItemTotal.add(b);
 	}
+	/**
+	 * @param b the amount to subtract from the total of item level allowances, e.g. an item level charge
+	 */
 	public void subtractAllowanceItemTotal(BigDecimal b) {
 		allowanceItemTotal = allowanceItemTotal.subtract(b);
 	}

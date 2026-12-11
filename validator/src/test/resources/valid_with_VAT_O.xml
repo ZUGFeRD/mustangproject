@@ -34,7 +34,7 @@
             <ram:SpecifiedLineTradeSettlement>
                 <ram:ApplicableTradeTax>
                     <ram:TypeCode>VAT</ram:TypeCode>
-                    <ram:ExemptionReason>Not subject to VAT</ram:ExemptionReason>
+                    <ram:ExemptionReason>Not subject to VAT</ram:ExemptionReason><!-- we know this should not be here and will cause a warning-->
                     <ram:CategoryCode>O</ram:CategoryCode>
                     <!-- BR-O-05: line-level VAT for category O MUST NOT contain a rate -->
                 </ram:ApplicableTradeTax>
@@ -45,10 +45,17 @@
         </ram:IncludedSupplyChainTradeLineItem>
         <ram:ApplicableHeaderTradeAgreement>
             <ram:SellerTradeParty>
-                <ram:Name>Seller GmbH</ram:Name>
+                <ram:ID>12 123 123 123</ram:ID>
+                <ram:Name>Bei Spiel GmbH</ram:Name>
                 <ram:PostalTradeAddress>
+                    <ram:PostcodeCode>12345</ram:PostcodeCode>
+                    <ram:LineOne>Ecke 12</ram:LineOne>
+                    <ram:CityName>Stadthausen</ram:CityName>
                     <ram:CountryID>DE</ram:CountryID>
                 </ram:PostalTradeAddress>
+                <ram:SpecifiedTaxRegistration>
+                    <ram:ID schemeID="FC">12 123 123 123</ram:ID>
+                </ram:SpecifiedTaxRegistration>
             </ram:SellerTradeParty>
             <ram:BuyerTradeParty>
                 <ram:Name>Buyer GmbH</ram:Name>
@@ -57,7 +64,13 @@
                 </ram:PostalTradeAddress>
             </ram:BuyerTradeParty>
         </ram:ApplicableHeaderTradeAgreement>
-        <ram:ApplicableHeaderTradeDelivery/>
+        <ram:ApplicableHeaderTradeDelivery>
+            <ram:ShipToTradeParty>
+                <ram:PostalTradeAddress>
+                    <ram:CountryID>DE</ram:CountryID>
+                </ram:PostalTradeAddress>
+            </ram:ShipToTradeParty>
+        </ram:ApplicableHeaderTradeDelivery>
         <ram:ApplicableHeaderTradeSettlement>
             <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
             <ram:ApplicableTradeTax>
@@ -69,6 +82,12 @@
                 <!-- BR-DE-14: header VAT breakdown MUST contain a rate (0.00) even for category O -->
                 <ram:RateApplicablePercent>0.00</ram:RateApplicablePercent>
             </ram:ApplicableTradeTax>
+            <ram:SpecifiedTradePaymentTerms>
+                <ram:Description>Zahlbar ohne Abzug bis 26.08.2026</ram:Description>
+                <ram:DueDateDateTime>
+                    <udt:DateTimeString format="102">20260826</udt:DateTimeString>
+                </ram:DueDateDateTime>
+            </ram:SpecifiedTradePaymentTerms>
             <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
                 <ram:LineTotalAmount>100.00</ram:LineTotalAmount>
                 <ram:TaxBasisTotalAmount>100.00</ram:TaxBasisTotalAmount>

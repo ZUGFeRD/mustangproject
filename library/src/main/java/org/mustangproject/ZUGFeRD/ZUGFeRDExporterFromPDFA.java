@@ -52,6 +52,10 @@ public class ZUGFeRDExporterFromPDFA implements IZUGFeRDExporter {
 
 	protected boolean ignorePDFAErrors;
 
+	/**
+	 * don't fail on invalid PDF/A input files
+	 * @return fluent setter
+	 */
 	public ZUGFeRDExporterFromPDFA ignorePDFAErrors() {
 		this.ignorePDFAErrors = true;
 		return this;
@@ -74,6 +78,10 @@ public class ZUGFeRDExporterFromPDFA implements IZUGFeRDExporter {
 
 	}
 
+	/**
+	 * @return the exporter for the PDF/A version of the loaded source
+	 * @throws RuntimeException if no source has been loaded yet
+	 */
 	public IZUGFeRDExporter getExporter() {
 		if (theExporter == null) {
 			throw new RuntimeException("In ZUGFeRDExporterFromPDFA, source must always be loaded before other operations are performed.");
@@ -181,6 +189,11 @@ public class ZUGFeRDExporterFromPDFA implements IZUGFeRDExporter {
 		return getExporter().setProfile(p);
 	}
 
+	/**
+	 * @param profileName the name of the profile, e.g. EN16931
+	 * @return fluent setter
+	 * @throws RuntimeException if the profile does not exist
+	 */
 	public IZUGFeRDExporter setProfile(String profileName) {
 		Profile p = Profiles.getByName(profileName);
 		if (p == null) {

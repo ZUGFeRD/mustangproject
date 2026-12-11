@@ -69,6 +69,9 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 
+/**
+ * imports CII or UBL invoices, standalone or embedded in a PDF, into an {@link org.mustangproject.Invoice}
+ */
 public class ZUGFeRDInvoiceImporter {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ZUGFeRDInvoiceImporter.class.getCanonicalName()); // log
@@ -106,6 +109,9 @@ public class ZUGFeRDInvoiceImporter {
 	protected boolean ignoreCalculationErrors;
 	protected boolean containsAXMLFileAttachment;
 
+	/**
+	 * creates an importer, the source has to be set afterwards
+	 */
 	public ZUGFeRDInvoiceImporter() {
 		//constructor for extending classes
 	}
@@ -185,16 +191,19 @@ public class ZUGFeRDInvoiceImporter {
 
 			try (PDDocument doc = Loader.loadPDF(pdfStream.readAllBytes())) {
 				// PDDocumentInformation info = doc.getDocumentInformation();
-				final PDDocumentNameDictionary names = new PDDocumentNameDictionary(doc.getDocumentCatalog());
-				//start
 
-				if (doc.getDocumentCatalog() == null || doc.getDocumentCatalog().getMetadata() == null) {
+				if (doc.getDocumentCatalog() == null) {
 					LOGGER.info("no-xmlpart");
 					return;
 				}
 
-				try (InputStream XMP = doc.getDocumentCatalog().getMetadata().exportXMPMetadata()) {
-					xmpString = new String(XMLTools.getBytesFromStream(XMP), StandardCharsets.UTF_8);
+				final PDDocumentNameDictionary names = new PDDocumentNameDictionary(doc.getDocumentCatalog());
+				//start
+
+				if (doc.getDocumentCatalog().getMetadata() != null) {
+					try (InputStream XMP = doc.getDocumentCatalog().getMetadata().exportXMPMetadata()) {
+						xmpString = new String(XMLTools.getBytesFromStream(XMP), StandardCharsets.UTF_8);
+					}
 				}
 
 				final PDEmbeddedFilesNameTreeNode etn = names.getEmbeddedFiles();
@@ -517,7 +526,7 @@ public class ZUGFeRDInvoiceImporter {
 		BigDecimal expectedGrandTotal = null;
 		NodeList totalNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 		if (totalNodes.getLength() > 0) {
-			expectedGrandTotal = new BigDecimal(XMLTools.trimOrNull(totalNodes.item(0)));
+			expectedGrandTotal = XMLTools.tryBigDecimal(totalNodes.item(0));
 			if (zpp instanceof CalculatedInvoice) {
 				// usually we would re-calculate the invoice to get expectedGrandTotal
 				// however, for "minimal" invoices or other invoices without lines
@@ -530,7 +539,7 @@ public class ZUGFeRDInvoiceImporter {
 		BigDecimal expectedTaxBasis = null;
 		NodeList basisNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 		if (basisNodes.getLength() > 0) {
-			expectedTaxBasis = new BigDecimal(XMLTools.trimOrNull(basisNodes.item(0)));
+			expectedTaxBasis = XMLTools.tryBigDecimal(basisNodes.item(0));
 			if (zpp instanceof CalculatedInvoice) {
 				// usually we would re-calculate the invoice to get expectedGrandTotal
 				// however, for "minimal" invoices or other invoices without lines
@@ -542,7 +551,7 @@ public class ZUGFeRDInvoiceImporter {
 		xpr = xpath.compile("//*[local-name()=\"TotalPrepaidAmount\"]|//*[local-name()=\"PrepaidAmount\"]");
 		NodeList prepaidNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 		if (prepaidNodes.getLength() > 0) {
-			zpp.setTotalPrepaidAmount(new BigDecimal(XMLTools.trimOrNull(prepaidNodes.item(0))));
+			zpp.setTotalPrepaidAmount(XMLTools.tryBigDecimal(prepaidNodes.item(0)));
 		}
 
 
@@ -550,7 +559,7 @@ public class ZUGFeRDInvoiceImporter {
 		NodeList lineTotalNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 		if (lineTotalNodes.getLength() > 0) {
 			if (zpp instanceof CalculatedInvoice) {
-				((CalculatedInvoice) zpp).setLineTotalAmount(new BigDecimal(XMLTools.trimOrNull(lineTotalNodes.item(0))));
+				((CalculatedInvoice) zpp).setLineTotalAmount(XMLTools.tryBigDecimal(lineTotalNodes.item(0)));
 			}
 		}
 
@@ -564,19 +573,19 @@ public class ZUGFeRDInvoiceImporter {
 		NodeList taxTotalNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 		if (zpp instanceof CalculatedInvoice) {
 			for (int i = 0; i < taxTotalNodes.getLength(); i++) {
-				String taxTotalStr = XMLTools.trimOrNull(taxTotalNodes.item(i));
-				if (taxTotalStr == null) {
+				BigDecimal taxTotal = XMLTools.tryBigDecimal(taxTotalNodes.item(i));
+				if (taxTotal == null) {
 					continue;
 				}
 				String currencyID = XMLTools.trimOrNull(taxTotalNodes.item(i).getAttributes().getNamedItem("currencyID"));
 				if (zpp.getCurrency() != null && zpp.getCurrency().equalsIgnoreCase(currencyID)) {
-					((CalculatedInvoice) zpp).setVATtotal(new BigDecimal(taxTotalStr));
+					((CalculatedInvoice) zpp).setVATtotal(taxTotal);
 				} else if (taxCurrency.equalsIgnoreCase(currencyID)) {
-					((CalculatedInvoice) zpp).setVATTotalInTaxCurrency(new BigDecimal(taxTotalStr));
+					((CalculatedInvoice) zpp).setVATTotalInTaxCurrency(taxTotal);
 				} else if (taxTotalNodes.getLength() == 1) {
 					// try to be lenient if the currencyID doesn't match or is missing, yet this is the only value provided
 					//  Might be wrong though.
-					((CalculatedInvoice) zpp).setVATtotal(new BigDecimal(taxTotalStr));
+					((CalculatedInvoice) zpp).setVATtotal(taxTotal);
 				}
 			}
 		}
@@ -607,7 +616,7 @@ public class ZUGFeRDInvoiceImporter {
 		NodeList lineDueNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 		BigDecimal duePayableAmount = null;
 		if (lineDueNodes.getLength() > 0) {
-			duePayableAmount = new BigDecimal(XMLTools.trimOrNull(lineDueNodes.item(0)));
+			duePayableAmount = XMLTools.tryBigDecimal(lineDueNodes.item(0));
 			if (zpp instanceof CalculatedInvoice) {
 				((CalculatedInvoice) zpp).setDuePayable(duePayableAmount);
 			}
@@ -1352,11 +1361,11 @@ public class ZUGFeRDInvoiceImporter {
 								// in case someone writes 30.00 days (happens!) we still want 30 integer days
 							}
 						} else if (chargeChildName.equals("BasisAmount")) {
-							cd.setBasisAmount(new BigDecimal(XMLTools.trimOrNull(currentNode)));
+							cd.setBasisAmount(XMLTools.tryBigDecimal(currentNode));
 						} else if (chargeChildName.equals("CalculationPercent")) {
-							cd.setPercent(new BigDecimal(XMLTools.trimOrNull(currentNode)));
+							cd.setPercent(XMLTools.tryBigDecimal(currentNode));
 						} else if (chargeChildName.equals("ActualDiscountAmount")) {
-							cd.setActualAmount(new BigDecimal(XMLTools.trimOrNull(currentNode)));
+							cd.setActualAmount(XMLTools.tryBigDecimal(currentNode));
 						}
 					}
 				}
@@ -1512,6 +1521,10 @@ public class ZUGFeRDInvoiceImporter {
 		return result;
 	}
 
+	/**
+	 * @return the standard of the imported file, derived from its root element
+	 * @throws Exception if nothing has been parsed yet
+	 */
 	public EStandard getStandard() throws Exception {
 		if (!containsMeta) {
 			throw new Exception("Not yet parsed");

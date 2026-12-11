@@ -16,6 +16,9 @@ public class ClasspathResolverURIAdapter implements ResourceResolver {
 	private final ResourceResolver wrapped;
 
 
+	/**
+	 * creates the adapter wrapping the default resource resolver
+	 */
 	public ClasspathResolverURIAdapter() {
 		this.wrapped = ResourceResolverFactory.createDefaultResourceResolver();
 	}

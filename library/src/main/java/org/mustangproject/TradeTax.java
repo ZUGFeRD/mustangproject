@@ -88,6 +88,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * this instance, typed as the concrete subclass, for the fluid setters
+	 * @return this
 	 */
 	@SuppressWarnings("unchecked")
 	protected T self() {
@@ -155,6 +156,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * @param taxLineTotalBasisAmount the taxLineTotalBasisAmount to set
+	 * @return fluent setter
 	 */
 	public T setTaxLineTotalBasisAmount(BigDecimal taxLineTotalBasisAmount) {
 		this.taxLineTotalBasisAmount = taxLineTotalBasisAmount;
@@ -171,6 +173,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * @param taxAllowanceChargeBasisAmount the taxAllowanceChargeBasisAmount to set
+	 * @return fluent setter
 	 */
 	public T setTaxAllowanceChargeBasisAmount(BigDecimal taxAllowanceChargeBasisAmount) {
 		this.taxAllowanceChargeBasisAmount = taxAllowanceChargeBasisAmount;
@@ -190,6 +193,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * @param taxCategoryCode the taxCategoryCode to set
+	 * @return fluent setter
 	 */
 	public T setTaxCategoryCode(String taxCategoryCode) {
 		this.taxCategoryCode = taxCategoryCode;
@@ -206,6 +210,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * @param taxExemptionReasonCode the taxExemptionReasonCode to set
+	 * @return fluent setter
 	 */
 	public T setTaxExemptionReasonCode(String taxExemptionReasonCode) {
 		this.taxExemptionReasonCode = taxExemptionReasonCode;
@@ -222,6 +227,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * @param taxPointDate the taxPointDate to set
+	 * @return fluent setter
 	 */
 	@JsonSetter
 	public T setTaxPointDate(Date taxPointDate) {
@@ -249,6 +255,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * @param taxDueDateTypeCode the taxDueDateTypeCode to set
+	 * @return fluent setter
 	 */
 	public T setTaxDueDateTypeCode(String taxDueDateTypeCode) {
 		this.taxDueDateTypeCode = taxDueDateTypeCode;
@@ -265,6 +272,7 @@ public abstract class TradeTax<T extends TradeTax<T>> implements IZUGFeRDTradeTa
 
 	/**
 	 * @param taxRateApplicablePercent the taxRateApplicablePercent to set
+	 * @return fluent setter
 	 */
 	public T setTaxRateApplicablePercent(BigDecimal taxRateApplicablePercent) {
 		this.taxRateApplicablePercent = taxRateApplicablePercent;

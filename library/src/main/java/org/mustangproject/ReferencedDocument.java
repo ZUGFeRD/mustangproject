@@ -18,6 +18,9 @@ import org.mustangproject.util.NodeMap;
 import org.mustangproject.util.StringUtils;
 import org.w3c.dom.Node;
 
+/**
+ * a document referenced by the invoice, e.g. an order, a contract or a preceding invoice
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class ReferencedDocument implements IReferencedDocument {
@@ -31,30 +34,56 @@ public class ReferencedDocument implements IReferencedDocument {
 	private String referenceTypeCode;
 	private Date formattedIssueDateTime;
 
+	/**
+	 * bean constructor
+	 */
 	public ReferencedDocument() {
 		//bean
 	}
 
+	/**
+	 * @param issuerAssignedID the ID of the document
+	 * @param typeCode the type code, e.g. 916 for additional supporting documents
+	 * @param referenceTypeCode the reference type code
+	 */
 	public ReferencedDocument(String issuerAssignedID, String typeCode, String referenceTypeCode) {
 		this(issuerAssignedID);
 		this.typeCode = typeCode;
 		this.referenceTypeCode = referenceTypeCode;
 	}
 
+	/**
+	 * @param issuerAssignedID the ID of the document
+	 * @param typeCode the type code, e.g. 916 for additional supporting documents
+	 * @param referenceTypeCode the reference type code
+	 * @param formattedIssueDateTime the issue date of the document
+	 */
 	public ReferencedDocument(String issuerAssignedID, String typeCode, String referenceTypeCode, Date formattedIssueDateTime) {
 		this(issuerAssignedID, typeCode, referenceTypeCode);
 		this.formattedIssueDateTime = formattedIssueDateTime;
 	}
 
+	/**
+	 * creates a related document (type code 916)
+	 * @param issuerAssignedID the ID of the document
+	 * @param referenceTypeCode the reference type code
+	 */
 	public ReferencedDocument(String issuerAssignedID, String referenceTypeCode) {
 		this(issuerAssignedID, "916", referenceTypeCode); // additional invoice related document
 	}
 
+	/**
+	 * @param issuerAssingedID the ID of the document
+	 * @param formattedIssueDateTime the issue date of the document
+	 */
 	public ReferencedDocument(String issuerAssingedID, Date formattedIssueDateTime) {
 		this(issuerAssingedID);
 		this.formattedIssueDateTime = formattedIssueDateTime;
 	}
 
+	/**
+	 * @param issuerAssignedID the ID of the document, blank IDs are ignored
+	 */
 	public ReferencedDocument(String issuerAssignedID) {
 		if (StringUtils.isNotBlank(issuerAssignedID)) {
 			this.issuerAssignedID = issuerAssignedID;
@@ -189,6 +218,11 @@ public class ReferencedDocument implements IReferencedDocument {
 		return formattedIssueDateTime;
 	}
 
+	/**
+	 * create a referenced document from the XML of an imported CII or UBL invoice
+	 * @param node the referenced document node
+	 * @return the referenced document, or null if the node has no children
+	 */
 	public static ReferencedDocument fromNode(Node node) {
 		if (!node.hasChildNodes()) {
 			return null;

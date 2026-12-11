@@ -25,6 +25,9 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+/**
+ * exporter for standalone XML invoices, e.g. XRechnung
+ */
 public class XRExporter implements IExporter {
 	IXMLProvider xmlProvider;
 	IExportableTransaction trans;

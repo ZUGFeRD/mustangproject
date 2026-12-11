@@ -99,8 +99,8 @@ public interface IZUGFeRDTradeTax {
 	}
 
 	/***
-	 *
-	 * @return
+	 * the date the VAT becomes due (BT-7)
+	 * @return the tax point date, null if not set
 	 */
 	default Date getTaxPointDate() {
 		return null;
@@ -117,8 +117,8 @@ public interface IZUGFeRDTradeTax {
 	}
 
 	/***
-	 *
-	 * @return
+	 * the code of the event the VAT becomes due (BT-8), see EventTimeCodeTypeConstants
+	 * @return the due date type code, null if not set
 	 */
 	default String getTaxDueDateTypeCode() {
 		return null;

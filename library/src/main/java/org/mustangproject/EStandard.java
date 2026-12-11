@@ -1,5 +1,8 @@
 package org.mustangproject;
 
+/**
+ * the e-document standards which can be read or written
+ */
 public enum EStandard {
 	/**factur-x/zugferd 2*/
 	FACTUR_X,

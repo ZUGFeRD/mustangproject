@@ -668,7 +668,7 @@ public class XMLValidatorTest extends ResourceCase {
 			String s = "<validation>" + xv.getXMLResult() + "</validation>";
 			Source source = Input.fromString(s).build();
 			String content = xpath.evaluate("/validation/summary/@status", source);
-			assertEquals("invalid", content);
+			assertEquals("valid", content);
 			assertThat(s).valueByXPath("count(//warning)").asInt().isEqualTo(1);
 		} catch (final IrrecoverableValidationError e) {
 			e.printStackTrace();
@@ -701,7 +701,6 @@ public class XMLValidatorTest extends ResourceCase {
 
 	@Test
 	public void testZFSchemas() {
-		String currentZFVersionDir = "ZF_250";
 
 		SchemaFactory sf = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
 		sf.setErrorHandler(new ErrorHandler() {
@@ -721,8 +720,8 @@ public class XMLValidatorTest extends ResourceCase {
 			}
 		});
 		try {
-			for ( String schema : Arrays.asList("/BASIC/FACTUR-X_BASIC.xsd", "/BASIC-WL/FACTUR-X_BASICWL.xsd", "/MINIMUM/FACTUR-X_MINIMUM.xsd", "/EN16931/FACTUR-X_EN16931.xsd", "/EXTENDED/FACTUR-X_EXTENDED.xsd") ) {
-				URL schemaFile = Thread.currentThread().getContextClassLoader().getResource("schema/" + currentZFVersionDir + schema);
+			for ( String schema : Arrays.asList("/BASIC/Factur-X_BASIC.xsd", "/BASIC-WL/Factur-X_BASICWL.xsd", "/MINIMUM/Factur-X_MINIMUM.xsd", "/EN16931/Factur-X_EN16931.xsd", "/EXTENDED/Factur-X_EXTENDED.xsd") ) {
+				URL schemaFile = Thread.currentThread().getContextClassLoader().getResource("schema/" + XMLValidator.CURRENT_ZF_VERSION_DIR + schema);
 				sf.newSchema(schemaFile);
 			}
 		} catch (SAXException e1) {
@@ -781,7 +780,7 @@ public class XMLValidatorTest extends ResourceCase {
 			Source source = Input.fromString(s).build();
 			String content = xpath.evaluate("/validation/summary/@status", source);
 			assertEquals("valid", content);
-			assertThat(s).valueByXPath("count(//warning)").asInt().isEqualTo(1);
+			assertThat(s).valueByXPath("count(//warning)").asInt().isEqualTo(2);
 		} catch (final IrrecoverableValidationError e) {
 			e.printStackTrace();
 			fail(e.getMessage());

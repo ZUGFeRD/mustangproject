@@ -68,6 +68,9 @@ import org.mustangproject.FileAttachment;
 import jakarta.activation.DataSource;
 import jakarta.activation.FileDataSource;
 
+/**
+ * exporter creating an Order-X PDF/A-3 from a PDF/A-3
+ */
 public class OXExporterFromA3 extends ZUGFeRDExporterFromA3 {
 
 	protected String orderXDocumentType = "ORDER";
@@ -85,6 +88,9 @@ public class OXExporterFromA3 extends ZUGFeRDExporterFromA3 {
 	 */
 	private boolean attachZUGFeRDHeaders = true;
 
+	/**
+	 * creates an exporter with the default ZUGFeRD version
+	 */
 	public OXExporterFromA3() {
 		super();
 	}

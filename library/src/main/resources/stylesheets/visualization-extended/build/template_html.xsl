@@ -893,15 +893,29 @@
   </xsl:template>
 
   <xsl:template name="attachment">
-        <a class="att" download="{@filename}" href="data:{@mimeCode};base64,{translate(.,' &#9;&#10;&#13;','')}">
-          <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.download'"/></xsl:call-template>
-          <xsl:text>: </xsl:text>
-          <xsl:choose>
-            <xsl:when test="normalize-space(@filename)!=''"><xsl:value-of select="@filename"/></xsl:when>
-            <xsl:otherwise><xsl:value-of select="@mimeCode"/></xsl:otherwise>
-          </xsl:choose>
-        </a>
-        <span class="cd"><xsl:text> (</xsl:text><xsl:value-of select="@mimeCode"/><xsl:text>)</xsl:text></span>
+        <xsl:variable name="fn"><xsl:call-template name="attName"/></xsl:variable>
+        <xsl:variable name="mt"><xsl:call-template name="attMime"/></xsl:variable>
+        <xsl:choose>
+          <xsl:when test="$mt != '' and normalize-space(.) != ''">
+            <a class="att" download="{$fn}" href="data:{$mt};base64,{translate(.,' &#9;&#10;&#13;','')}">
+              <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.download'"/></xsl:call-template>
+              <xsl:text>: </xsl:text>
+              <xsl:value-of select="$fn"/>
+            </a>
+            <span class="cd"><xsl:text> (</xsl:text><xsl:value-of select="@mimeCode"/><xsl:text>)</xsl:text></span>
+          </xsl:when>
+          <xsl:otherwise>
+            <!-- unzulässiger Dateityp (oder leere Anlage): nur Name und Typ anzeigen -->
+            <xsl:value-of select="$fn"/>
+            <span class="cd">
+              <xsl:text> (</xsl:text><xsl:value-of select="@mimeCode"/>
+              <xsl:if test="normalize-space(.) != ''">
+                <xsl:text>, </xsl:text><xsl:call-template name="t"><xsl:with-param name="k" select="'ui.blocked'"/></xsl:call-template>
+              </xsl:if>
+              <xsl:text>)</xsl:text>
+            </span>
+          </xsl:otherwise>
+        </xsl:choose>
   </xsl:template>
 
   <xsl:template name="txt">

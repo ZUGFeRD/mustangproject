@@ -25,6 +25,9 @@ import java.util.List;
 
 import org.mustangproject.XMLTools;
 
+/**
+ * payment by (credit) transfer to a bank account
+ */
 public interface IZUGFeRDTradeSettlementPayment extends IZUGFeRDTradeSettlement {
 
 	/**

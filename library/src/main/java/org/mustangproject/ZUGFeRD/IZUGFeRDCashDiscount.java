@@ -1,5 +1,8 @@
 package org.mustangproject.ZUGFeRD;
 
+/**
+ * a cash discount (skonto)
+ */
 public interface IZUGFeRDCashDiscount {
 
 

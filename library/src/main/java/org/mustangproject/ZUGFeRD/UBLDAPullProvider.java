@@ -35,6 +35,9 @@ import org.mustangproject.XMLTools;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * generates UBL despatch advice XML
+ */
 public class UBLDAPullProvider implements IXMLProvider {
   private static final Logger LOGGER = LoggerFactory.getLogger (UBLDAPullProvider.class);
 
@@ -91,6 +94,10 @@ public class UBLDAPullProvider implements IXMLProvider {
 		ublData = XMLTools.removeBOM(ublRaw);
 	}
 
+	/**
+	 * @param tp the trade party
+	 * @return the party as UBL cac:Party element
+	 */
 	public static String getPartyXML(IZUGFeRDExportableTradeParty tp) {
 		return "<cac:Party>\n" +
 				"      <cac:PostalAddress>\n" +

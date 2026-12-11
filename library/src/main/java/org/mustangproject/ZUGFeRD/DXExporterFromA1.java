@@ -153,6 +153,10 @@ public class DXExporterFromA1 extends DXExporterFromA3 {
 	public DXExporterFromA1 disableAutoClose(boolean disableAutoClose) {
 		return (DXExporterFromA1) super.disableAutoClose(disableAutoClose);
 	}
+	/**
+	 * only convert the PDF/A-1 to PDF/A-3, without adding Deliver-X XML and metadata
+	 * @return fluent setter
+	 */
 	public DXExporterFromA1 convertOnly() {
 		setAttachZUGFeRDHeaders(false);
 		return this;

@@ -44,6 +44,11 @@ public class VATAmount {
 	protected String dueDateTypeCode;
 
 
+	/**
+	 * @param basis the VAT category taxable amount
+	 * @param calculated the VAT category tax amount
+	 * @param categoryCode the VAT category code, e.g. S
+	 */
 	public VATAmount(BigDecimal basis, BigDecimal calculated, String categoryCode) {
 		super();
 		this.basis = basis;
@@ -52,6 +57,12 @@ public class VATAmount {
 		this.dueDateTypeCode = null;
 	}
 
+	/**
+	 * @param basis the VAT category taxable amount
+	 * @param calculated the VAT category tax amount
+	 * @param categoryCode the VAT category code, e.g. S
+	 * @param dueDateTypeCode the code of the event the VAT becomes due
+	 */
 	public VATAmount(BigDecimal basis, BigDecimal calculated, String categoryCode, String dueDateTypeCode) {
 		super();
 		this.basis = basis;
@@ -60,6 +71,13 @@ public class VATAmount {
 		this.dueDateTypeCode = dueDateTypeCode;
 	}
 
+	/**
+	 * @param basis the VAT category taxable amount
+	 * @param calculated the VAT category tax amount
+	 * @param categoryCode the VAT category code, e.g. S
+	 * @param dueDateTypeCode the code of the event the VAT becomes due
+	 * @param applicablePercent the VAT rate
+	 */
 	public VATAmount(BigDecimal basis, BigDecimal calculated, String categoryCode, String dueDateTypeCode, BigDecimal applicablePercent) {
 		super();
 		this.basis = basis;
@@ -73,6 +91,10 @@ public class VATAmount {
 		return applicablePercent;
 	}
 
+	/**
+	 * @param applicablePercent the VAT rate
+	 * @return fluent setter
+	 */
 	public VATAmount setApplicablePercent(BigDecimal applicablePercent) {
 
 		this.applicablePercent = applicablePercent;
@@ -83,6 +105,10 @@ public class VATAmount {
 		return basis;
 	}
 
+	/**
+	 * @param basis the VAT category taxable amount, rounded to 2 decimals
+	 * @return fluent setter
+	 */
 	public VATAmount setBasis(BigDecimal basis) {
 		this.basis = basis.setScale(2, RoundingMode.HALF_UP);
 		return this;
@@ -92,6 +118,10 @@ public class VATAmount {
 		return calculated;
 	}
 
+	/**
+	 * @param calculated the VAT category tax amount
+	 * @return fluent setter
+	 */
 	public VATAmount setCalculated(BigDecimal calculated) {
 		this.calculated = calculated;
 		return this;
@@ -101,6 +131,10 @@ public class VATAmount {
 		return vatExemptionReasonText;
 	}
 
+	/**
+	 * @param theText the VAT exemption reason text
+	 * @return fluent setter
+	 */
 	public VATAmount setVatExemptionReasonText(String theText) {
 		this.vatExemptionReasonText = theText;
 		return this;
@@ -110,6 +144,10 @@ public class VATAmount {
 		return vatExemptionReasonCode;
 	}
 
+	/**
+	 * @param taxExemptionReasonCode the VAT exemption reason code
+	 * @return fluent setter
+	 */
 	public VATAmount setVatExemptionReasonCode(String taxExemptionReasonCode) {
 		this.vatExemptionReasonCode = taxExemptionReasonCode;
 		return this;
@@ -119,6 +157,10 @@ public class VATAmount {
 		return categoryCode;
 	}
 
+	/**
+	 * @param categoryCode the VAT category code, e.g. S
+	 * @return fluent setter
+	 */
 	public VATAmount setCategoryCode(String categoryCode) {
 		this.categoryCode = categoryCode;
 		return this;
@@ -128,17 +170,29 @@ public class VATAmount {
 		return dueDateTypeCode;
 	}
 
+	/**
+	 * @param dueDateTypeCode the code of the event the VAT becomes due
+	 * @return fluent setter
+	 */
 	public VATAmount setDueDateTypeCode(String dueDateTypeCode) {
 		this.dueDateTypeCode = dueDateTypeCode;
 		return this;
 	}
 
+	/**
+	 * @param v the VAT amount to add
+	 * @return a new VAT amount with the sums of basis and tax amount
+	 */
 	public VATAmount add(VATAmount v) {
 		return new VATAmount(basis.add(v.getBasis()), calculated.add(v.getCalculated()), this.categoryCode, this.dueDateTypeCode)
 			.setVatExemptionReasonCode(v.getVatExemptionReasonCode() != null ? v.getVatExemptionReasonCode() : this.vatExemptionReasonCode);
 
 	}
 
+	/**
+	 * @param v the VAT amount to subtract
+	 * @return a new VAT amount with the differences of basis and tax amount
+	 */
 	public VATAmount subtract(VATAmount v) {
 		return new VATAmount(basis.subtract(v.getBasis()), calculated.subtract(v.getCalculated()), this.categoryCode, this.dueDateTypeCode)
 			.setVatExemptionReasonText(v.getVatExemptionReasonText())

@@ -20,6 +20,9 @@ package org.mustangproject.ZUGFeRD;
 
 import org.mustangproject.SchemedID;
 
+/**
+ * legal organisation of a trade party, i.e. its legal registration identifier and trading name
+ */
 public interface IZUGFeRDLegalOrganisation {
 
 	/**

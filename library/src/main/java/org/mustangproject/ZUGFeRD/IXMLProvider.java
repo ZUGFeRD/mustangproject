@@ -18,13 +18,29 @@
  *********************************************************************** */
 package org.mustangproject.ZUGFeRD;
 
+/**
+ * generates the XML of a transaction for a certain profile
+ */
 public interface IXMLProvider {
 
+	/**
+	 * @return the generated XML, see {@link #generateXML(IExportableTransaction)}
+	 */
 	byte[] getXML();
 
+	/**
+	 * generate the XML of the transaction, afterwards available via {@link #getXML()}
+	 * @param trans the transaction, e.g. an invoice
+	 */
 	void generateXML(IExportableTransaction trans);
 
+	/**
+	 * @param p the profile to generate the XML for
+	 */
 	void setProfile(Profile p);
 
+	/**
+	 * @return the profile the XML is generated for
+	 */
 	Profile getProfile();
 }

@@ -273,6 +273,12 @@ public class ZUGFeRDValidator {
 		}
 	}
 
+	/**
+	 * performs a validation on the contents of a stream, which will be closed afterwards
+	 * @param inputStream the contents of a PDF or XML file
+	 * @param fileNameOfInputStream the file name to be used in the report
+	 * @return a xml string with the validation result
+	 */
 	public String validate(InputStream inputStream, String fileNameOfInputStream) {
 		long inputLength;
 		try {
@@ -287,6 +293,12 @@ public class ZUGFeRDValidator {
 		}
 	}
 
+	/**
+	 * performs a validation on the contents of a file
+	 * @param bytes the contents of a PDF or XML file
+	 * @param fileNameOfInputStream the file name to be used in the report
+	 * @return a xml string with the validation result
+	 */
 	public String validate(byte[] bytes, String fileNameOfInputStream) {
 		try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes)) {
 			return internalValidate(fileNameOfInputStream, bais, bytes.length);

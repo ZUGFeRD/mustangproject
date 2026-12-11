@@ -18,20 +18,36 @@
  *********************************************************************** */
 package org.mustangproject.ZUGFeRD;
 
+/**
+ * thrown if a ZUGFeRD/Factur-X file can not be exported
+ */
 public class ZUGFeRDExportException extends RuntimeException {
 	private static final long serialVersionUID = 1L;
 
+	/**
+	 * creates an exception without message
+	 */
 	public ZUGFeRDExportException() {
 	}
 
+	/**
+	 * @param message the detail message
+	 */
 	public ZUGFeRDExportException(String message) {
 		super(message);
 	}
 
+	/**
+	 * @param message the detail message
+	 * @param cause the cause
+	 */
 	public ZUGFeRDExportException(String message, Throwable cause) {
 		super(message, cause);
 	}
 
+	/**
+	 * @param cause the cause
+	 */
 	public ZUGFeRDExportException(Throwable cause) {
 		super(cause);
 	}

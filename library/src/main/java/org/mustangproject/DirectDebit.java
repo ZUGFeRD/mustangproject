@@ -48,11 +48,19 @@ public class DirectDebit implements IZUGFeRDTradeSettlementDebit {
 		this.mandate = mandate;
 	}
 
+	/**
+	 * @param paymentMeansCode the payment means code (BT-81), e.g. 59 for SEPA direct debit
+	 * @return fluent setter
+	 */
 	public DirectDebit setPaymentMeansCode(String paymentMeansCode) {
 		this.paymentMeansCode = paymentMeansCode;
 		return this;
 	}
 
+	/**
+	 * @param paymentMeansInformation the payment means text (BT-82)
+	 * @return fluent setter
+	 */
 	public DirectDebit setPaymentMeansInformation(String paymentMeansInformation) {
 		this.paymentMeansInformation = paymentMeansInformation;
 		return this;
@@ -92,6 +100,10 @@ public class DirectDebit implements IZUGFeRDTradeSettlementDebit {
 		return this.paymentMeansInformation;
 	}
 
+	/**
+	 * @param mandate the mandate reference identifier (BT-89)
+	 * @return fluent setter
+	 */
 	public DirectDebit setMandate(String mandate) {
 		this.mandate = mandate;
 		return this;

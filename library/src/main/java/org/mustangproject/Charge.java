@@ -161,6 +161,10 @@ public class Charge extends TradeTax<Charge> implements IZUGFeRDAllowanceCharge 
 		}
 	}
 
+	/**
+	 * @return the absolute amount of this charge, null if it is a percentual charge
+	 * @throws RuntimeException if neither total amount nor percent have been set
+	 */
 	public BigDecimal getTotalAmount() {
 		if (totalAmount != null) {
 			return totalAmount;
@@ -249,7 +253,7 @@ public class Charge extends TradeTax<Charge> implements IZUGFeRDAllowanceCharge 
 
 	/**
 	 * @deprecated use setTaxCategoryCode(String) instead.
-	 * @param taxCategoryCode
+	 * @param taxCategoryCode the VAT category code, e.g. S
 	 * @return fluent setter
 	 */
 	@Deprecated(forRemoval = true, since = "2.24.1")

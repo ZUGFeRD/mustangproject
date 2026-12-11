@@ -57,6 +57,11 @@ public class NodeMap {
 		}
 	}
 
+	/**
+	 * Create a new {@link NodeMap} of the given nodes
+	 * @param nodeList the nodes that shall be represented by this {@link NodeMap}
+	 * @throws IllegalArgumentException when argument is null
+	 */
 	public NodeMap(NodeList nodeList) {
 		if (nodeList == null) {
 			throw new IllegalArgumentException("nodeList cannot be null");

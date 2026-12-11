@@ -18,6 +18,9 @@
  *********************************************************************** */
 package org.mustangproject.ZUGFeRD;
 
+/**
+ * the PDF/A conformance level: A (accessible), B (basic) or U (unicode)
+ */
 public enum PDFAConformanceLevel {
 	ACCESSIBLE("A"), BASIC("B"), UNICODE("U");
 
@@ -31,6 +34,10 @@ public enum PDFAConformanceLevel {
 		return letter;
 	}
 
+	/**
+	 * @param letter the letter of the conformance level, i.e. A, B or U
+	 * @return the conformance level for the letter
+	 */
 	public static PDFAConformanceLevel findByLetter(String letter) {
 		for (PDFAConformanceLevel candidate : values()) {
 			if (candidate.letter.equals(letter)) {

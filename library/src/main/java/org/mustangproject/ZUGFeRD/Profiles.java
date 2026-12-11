@@ -25,6 +25,9 @@ import java.util.Map;
 
 import org.mustangproject.EStandard;
 
+/**
+ * the profiles of ZUGFeRD/Factur-X, Order-X and Deliver-X
+ */
 public final class Profiles {
 	private static final Map<String, Profile> zf1Map = new HashMap<>();
 	private static final Map<String, Profile> dx1Map = new HashMap<>();
@@ -54,6 +57,12 @@ public final class Profiles {
 		 /* This utility class should not be instantiated */
 	 }
 
+	/**
+	 * @param standard the standard, e.g. {@link EStandard#ORDER_X}
+	 * @param name the name of the profile, case insensitive, e.g. basic
+	 * @param version the version of the standard
+	 * @return the profile
+	 */
 	public static Profile getByName(EStandard standard, String name, int version) {
 		if (standard == EStandard.ORDER_X) {
 			Profile result = null;
@@ -78,6 +87,11 @@ public final class Profiles {
 		}
 	}
 
+	/**
+	 * @param name the name of the ZUGFeRD/Factur-X profile, case insensitive, e.g. EN16931
+	 * @param version the ZUGFeRD version, 1 or 2
+	 * @return the profile
+	 */
 	public static Profile getByName(String name, int version) {
 		Profile result = null;
 		if (version == 1) {
@@ -91,6 +105,10 @@ public final class Profiles {
 		return result;
 	}
 
+	/**
+	 * @param name the name of the ZUGFeRD/Factur-X profile, case insensitive, e.g. EN16931
+	 * @return the profile of the default ZUGFeRD version
+	 */
 	public static Profile getByName(String name) {
 		return getByName(name, ZUGFeRDExporterFromA3.defaultZUGFeRDVersion);
 	}

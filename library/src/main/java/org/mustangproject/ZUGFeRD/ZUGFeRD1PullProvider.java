@@ -32,8 +32,14 @@ import java.util.Map.Entry;
 
 import org.mustangproject.XMLTools;
 
+/**
+ * generates ZUGFeRD 1 XML
+ */
 public class ZUGFeRD1PullProvider extends ZUGFeRD2PullProvider {
 
+	/**
+	 * creates a provider for the ZUGFeRD 1 COMFORT profile
+	 */
 	public ZUGFeRD1PullProvider() {
 		profile = Profiles.getByName("COMFORT", 1);
 	}

@@ -21,10 +21,26 @@ package org.mustangproject.ZUGFeRD;
 import java.io.IOException;
 import java.io.OutputStream;
 
+/**
+ * exporter writing a transaction (e.g. an invoice) into a file or stream
+ */
 public interface IExporter {
 
+	/**
+	 * @param trans the transaction to export
+	 * @return fluent setter
+	 * @throws IOException if the transaction can not be processed
+	 */
 	IExporter setTransaction(IExportableTransaction trans) throws IOException;
+	/**
+	 * @param ZUGFeRDfilename the name of the file to write
+	 * @throws IOException if the file can not be written
+	 */
 	void export(String ZUGFeRDfilename) throws IOException;
+	/**
+	 * @param output the stream to write to
+	 * @throws IOException if the stream can not be written
+	 */
 	void export(OutputStream output) throws IOException;
 
 }

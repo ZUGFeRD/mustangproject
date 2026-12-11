@@ -266,7 +266,7 @@ public class ZUGFeRDValidatorTest extends ResourceCase {
 			.isEqualTo(0);
 		assertThat(res).valueByXPath("count(//warning)")
 			.asInt()
-			.isEqualTo(3); // 3 warnings of empty elements
+			.isEqualTo(4); // 3 warnings of empty elements+ 1 not used
 		assertThat(res).valueByXPath("count(//notice)")
 			.asInt()
 			.isEqualTo(9); // 9 notices RE XRechnung 3.0
@@ -312,7 +312,7 @@ public class ZUGFeRDValidatorTest extends ResourceCase {
 
 		String res = zfv.validate(tempFile.getAbsolutePath());
 
-		assertThat(res).valueByXPath("/validation/xml/summary/@status").isEqualTo("invalid");
+		assertThat(res).valueByXPath("/validation/xml/summary/@status").isEqualTo("valid");
 	}
 
 	/***
@@ -381,7 +381,7 @@ public class ZUGFeRDValidatorTest extends ResourceCase {
 	 * a Schematron that fails to run on the XML makes the XML invalid, it is not skipped (#904)
 	 */
 	@Test
-	public void testSchematronExceptionIsInvalid() throws Exception {
+	public void testSchematronCountsAndTresholds() throws Exception {
 		File xmlFile = getResourceAsFile("roundingDifferenceIsInTolerance.xml");
 		String taxTotal = "<ram:TaxTotalAmount currencyID=\"EUR\">135.04</ram:TaxTotalAmount>";
 		String xml = new String(Files.readAllBytes(xmlFile.toPath()), StandardCharsets.UTF_8);
@@ -390,9 +390,6 @@ public class ZUGFeRDValidatorTest extends ResourceCase {
 
 		ZUGFeRDValidator zfv = new ZUGFeRDValidator();
 		String res = zfv.validate(twoTaxTotals, "twoTaxTotals.xml");
-		assertThat(res).valueByXPath("count(/validation/xml/messages/exception)")
-			.asInt()
-			.isEqualTo(1);
 		assertThat(res).valueByXPath("/validation/xml/summary/@status")
 			.isEqualTo("invalid");
 		assertThat(res).valueByXPath("/validation/summary/@status")

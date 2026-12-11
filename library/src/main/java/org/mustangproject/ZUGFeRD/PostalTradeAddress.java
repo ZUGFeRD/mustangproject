@@ -1,5 +1,8 @@
 package org.mustangproject.ZUGFeRD;
 
+/**
+ * a postal address
+ */
 public class PostalTradeAddress implements IZUGFeRDExportablePostalTradeAddress {
 
 	private String postCodeCode;

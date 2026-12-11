@@ -473,6 +473,10 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return null;
 	}
 
+	/**
+	 * @param schemeID the electronic address (BT-34/BT-49) including scheme
+	 * @return fluent setter
+	 */
 	public TradeParty setUriUniversalCommunicationIDScheme(SchemedID schemeID) {
 		this.uriUniversalCommunicationId = schemeID;
 		return this;
@@ -490,6 +494,12 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return this;
 	}
 
+	/**
+	 * set the electronic address (BT-34/BT-49) to an email address
+	 * @param schemeID the scheme of the electronic address, e.g. EM
+	 * @param eMail the email address
+	 * @return fluent setter
+	 */
 	public TradeParty setEmail(String schemeID, String eMail) {
 		SchemedID theSchemedID = new SchemedID(schemeID, eMail);
 		addUriUniversalCommunicationID(theSchemedID);
@@ -545,11 +555,19 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return this;
 	}
 
+	/**
+	 * @param schemedID the global ID of the party, e.g. a GLN
+	 * @return fluent setter
+	 */
 	public TradeParty addGlobalID(SchemedID schemedID) {
 		globalId = schemedID;
 		return this;
 	}
 
+	/**
+	 * @param schemedID the electronic address (BT-34/BT-49) including scheme
+	 * @return fluent setter
+	 */
 	public TradeParty addUriUniversalCommunicationID(SchemedID schemedID) {
 		uriUniversalCommunicationId = schemedID;
 		return this;
@@ -591,6 +609,10 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return legalOrg;
 	}
 
+	/**
+	 * @param legalOrganisation the legal organisation, e.g. with the registration ID
+	 * @return fluent setter
+	 */
 	public TradeParty setLegalOrganisation(LegalOrganisation legalOrganisation) {
 		legalOrg = legalOrganisation;
 		return this;
@@ -632,6 +654,10 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return vatID;
 	}
 
+	/**
+	 * @param VATid the VAT identifier, e.g. DE123456789
+	 * @return fluent setter
+	 */
 	public TradeParty setVATID(String VATid) {
 		this.vatID = VATid;
 		return this;
@@ -642,6 +668,10 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return taxID;
 	}
 
+	/**
+	 * @param tax the local tax number
+	 * @return fluent setter
+	 */
 	public TradeParty setTaxID(String tax) {
 		this.taxID = tax;
 		return this;
@@ -750,6 +780,9 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return contact;
 	}
 
+	/**
+	 * @return the bank and direct debit details as trade settlements, null if there are none
+	 */
 	@JsonIgnore
 	public IZUGFeRDTradeSettlement[] getAsTradeSettlement() {
 		if (bankDetails.isEmpty() && debitDetails.isEmpty()) {

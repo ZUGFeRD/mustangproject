@@ -29,8 +29,14 @@ import org.apache.pdfbox.preflight.parser.PreflightParser;
 
 import jakarta.activation.DataSource;
 
+/**
+ * exporter creating an Order-X PDF/A-3 from a PDF/A-1
+ */
 public class OXExporterFromA1 extends OXExporterFromA3 {
 
+	/**
+	 * creates an exporter with the default ZUGFeRD version
+	 */
 	public OXExporterFromA1() {
 		setZUGFeRDVersion(ZUGFeRDExporterFromA3.defaultZUGFeRDVersion);
 	}
@@ -100,6 +106,10 @@ public class OXExporterFromA1 extends OXExporterFromA3 {
 	public OXExporterFromA1 disableAutoClose(boolean disableAutoClose) {
 		return (OXExporterFromA1) super.disableAutoClose(disableAutoClose);
 	}
+	/**
+	 * only convert the PDF/A-1 to PDF/A-3, without adding Order-X XML and metadata
+	 * @return fluent setter
+	 */
 	public OXExporterFromA1 convertOnly() {
 		setAttachZUGFeRDHeaders(false);
 		return this;

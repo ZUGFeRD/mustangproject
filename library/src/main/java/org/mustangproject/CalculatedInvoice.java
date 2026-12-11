@@ -10,14 +10,14 @@ import org.mustangproject.ZUGFeRD.VATAmount;
 import java.io.Serializable;
 import java.math.BigDecimal;
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-@JsonInclude(JsonInclude.Include.NON_EMPTY)
 /***
  * This is the invoice but with redundant information, i.e. total amount etc.
  * It has a calculate function which overwrites this total amount but fundamentally
  * it's useful e.g. for imported invoices, because they may have diverging
  * amounts, and some users are interested in retrieving the original ones
  */
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class CalculatedInvoice extends Invoice implements Serializable {
 
 	private static final long serialVersionUID = 1L;
@@ -169,6 +169,11 @@ public class CalculatedInvoice extends Invoice implements Serializable {
 	}
 
 
+	/**
+	 * set the total VAT amount in tax currency (BT-111), e.g. as read from an imported invoice
+	 * @param parsedValue the VAT total in tax currency
+	 * @return fluent setter
+	 */
 	public CalculatedInvoice setVATTotalInTaxCurrency(BigDecimal parsedValue) {
 		VATTotalInTaxCurrency = parsedValue;
 		return this;

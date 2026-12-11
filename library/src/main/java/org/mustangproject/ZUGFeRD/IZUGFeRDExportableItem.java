@@ -40,8 +40,14 @@ import org.mustangproject.TradeParty;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 
+/**
+ * an invoice line item
+ */
 @JsonDeserialize(as = Item.class)
 public interface IZUGFeRDExportableItem extends IAbsoluteValueProvider {
+	/**
+	 * @return the product of this item
+	 */
 	IZUGFeRDExportableProduct getProduct();
 
 	/**

@@ -420,6 +420,11 @@ public class TransactionCalculator implements IAbsoluteValueProvider {
 		return vatAmounts;
 	}
 
+	/**
+	 * add basis and VAT amount of toAdd to vatAmount and merge their exemption reasons
+	 * @param vatAmount the VAT amount to add to
+	 * @param toAdd the VAT amount to be added
+	 */
 	public static void mergeAdding(VATAmount vatAmount, VATAmount toAdd) {
 		vatAmount.setBasis(vatAmount.getBasis().add(toAdd.getBasis()));
 		vatAmount.setCalculated(vatAmount.getCalculated().add(toAdd.getCalculated()));
@@ -450,6 +455,9 @@ public class TransactionCalculator implements IAbsoluteValueProvider {
 			.findFirst();
 	}
 
+	/**
+	 * @return the amount due for payment (BT-115): grand total minus prepaid amount plus rounding amount
+	 */
 	public BigDecimal getDuePayable() {
 		BigDecimal res = getGrandTotal().subtract(getTotalPrepaid());
 		if (trans.getRoundingAmount() != null) {

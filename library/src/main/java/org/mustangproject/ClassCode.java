@@ -117,6 +117,11 @@ public class ClassCode {
 		return listVersionID;
 	}
 
+	/**
+	 * create a product classification from an XML node, e.g. a ram:ClassCode element
+	 * @param node the node with listID (and optionally listVersionID) attribute
+	 * @return the class code, or null if the node has no listID attribute
+	 */
 	public static ClassCode fromNode(Node node) {
 		NamedNodeMap attrs = node.getAttributes();
 		if (attrs != null && attrs.getNamedItem("listID") != null) {

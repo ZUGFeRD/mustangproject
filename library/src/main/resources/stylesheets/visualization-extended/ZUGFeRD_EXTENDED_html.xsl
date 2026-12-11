@@ -551,6 +551,63 @@
     </xsl:if>
   </xsl:template>
 
+  <!-- Anlagen (AttachmentBinaryObject): Dateiname und MIME-Typ stammen aus der Rechnung
+       und gelangen in Download-Links, data:-URLs und eingebettete PDF-Dateien
+       (GHSA-5mj9-cgm5-f5x2: FOP übernimmt Anlagennamen ungeschützt in JavaScript; eine
+       heruntergeladene oder geöffnete HTML-Anlage würde ihr Skript ausführen). Daher:
+       * nur die zulässigen MIME-Typen werden angeboten bzw. eingebettet (attMime),
+       * der Dateiname wird auf [A-Za-z0-9._-] reduziert und erhält immer eine zum
+         MIME-Typ passende Endung (attName). -->
+
+  <!-- MIME-Typ: die für Anlagen zulässigen Typen (BT-125-1) sowie XML, normalisiert;
+       leer, wenn der Typ nicht zulässig ist (die Anlage wird dann nicht angeboten). -->
+  <xsl:template name="attMime">
+    <xsl:variable name="m" select="translate(normalize-space(@mimeCode),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')"/>
+    <xsl:if test="$m = 'application/pdf' or $m = 'image/png' or $m = 'image/jpeg' or $m = 'text/csv'
+                  or $m = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                  or $m = 'application/vnd.oasis.opendocument.spreadsheet'
+                  or $m = 'application/xml' or $m = 'text/xml'"><xsl:value-of select="$m"/></xsl:if>
+  </xsl:template>
+
+  <!-- Dateiname (eindeutig): erlaubt sind [A-Za-z0-9._-], alle anderen Zeichen werden
+       zu "_". Geänderte Namen erhalten die laufende Nummer als Präfix, damit sie eindeutig
+       bleiben. Passt die Endung nicht zum (zulässigen) MIME-Typ, wird die passende
+       angehängt, damit z. B. eine als PDF deklarierte Anlage nicht als .html gespeichert
+       wird. -->
+  <xsl:template name="attName">
+    <xsl:variable name="f" select="normalize-space(@filename)"/>
+    <xsl:variable name="ok" select="'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-'"/>
+    <xsl:variable name="bad" select="translate($f, $ok, '')"/>
+    <xsl:variable name="safe" select="translate($f, $bad, substring('________________________________________________________________________________________________________________________________', 1, string-length($bad)))"/>
+    <xsl:variable name="i" select="count(preceding::ram:AttachmentBinaryObject[normalize-space(.) != '']) + 1"/>
+    <xsl:variable name="base">
+      <xsl:choose>
+        <xsl:when test="$f = ''"><xsl:value-of select="concat('attachment-',$i)"/></xsl:when>
+        <xsl:when test="$safe != $f or preceding::ram:AttachmentBinaryObject[normalize-space(.) != ''][normalize-space(@filename) = $f]"><xsl:value-of select="concat($i,'-',$safe)"/></xsl:when>
+        <xsl:otherwise><xsl:value-of select="$f"/></xsl:otherwise>
+      </xsl:choose>
+    </xsl:variable>
+    <xsl:variable name="mt"><xsl:call-template name="attMime"/></xsl:variable>
+    <xsl:variable name="ext">
+      <xsl:choose>
+        <xsl:when test="$mt = 'application/pdf'">.pdf</xsl:when>
+        <xsl:when test="$mt = 'image/png'">.png</xsl:when>
+        <xsl:when test="$mt = 'image/jpeg'">.jpg</xsl:when>
+        <xsl:when test="$mt = 'text/csv'">.csv</xsl:when>
+        <xsl:when test="$mt = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'">.xlsx</xsl:when>
+        <xsl:when test="$mt = 'application/vnd.oasis.opendocument.spreadsheet'">.ods</xsl:when>
+        <xsl:when test="$mt != ''">.xml</xsl:when>
+      </xsl:choose>
+    </xsl:variable>
+    <xsl:variable name="lc" select="translate($base,'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz')"/>
+    <xsl:variable name="n" select="string-length($lc)"/>
+    <xsl:value-of select="$base"/>
+    <xsl:if test="$ext != '' and substring($lc, $n - string-length($ext) + 1) != $ext
+                  and not($ext = '.jpg' and substring($lc, $n - 4) = '.jpeg')">
+      <xsl:value-of select="$ext"/>
+    </xsl:if>
+  </xsl:template>
+
   
 
   <!-- ================================================================== -->
@@ -1402,15 +1459,29 @@
   </xsl:template>
 
   <xsl:template name="attachment">
-        <a class="att" download="{@filename}" href="data:{@mimeCode};base64,{translate(.,' &#9;&#10;&#13;','')}">
-          <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.download'"/></xsl:call-template>
-          <xsl:text>: </xsl:text>
-          <xsl:choose>
-            <xsl:when test="normalize-space(@filename)!=''"><xsl:value-of select="@filename"/></xsl:when>
-            <xsl:otherwise><xsl:value-of select="@mimeCode"/></xsl:otherwise>
-          </xsl:choose>
-        </a>
-        <span class="cd"><xsl:text> (</xsl:text><xsl:value-of select="@mimeCode"/><xsl:text>)</xsl:text></span>
+        <xsl:variable name="fn"><xsl:call-template name="attName"/></xsl:variable>
+        <xsl:variable name="mt"><xsl:call-template name="attMime"/></xsl:variable>
+        <xsl:choose>
+          <xsl:when test="$mt != '' and normalize-space(.) != ''">
+            <a class="att" download="{$fn}" href="data:{$mt};base64,{translate(.,' &#9;&#10;&#13;','')}">
+              <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.download'"/></xsl:call-template>
+              <xsl:text>: </xsl:text>
+              <xsl:value-of select="$fn"/>
+            </a>
+            <span class="cd"><xsl:text> (</xsl:text><xsl:value-of select="@mimeCode"/><xsl:text>)</xsl:text></span>
+          </xsl:when>
+          <xsl:otherwise>
+            <!-- unzulässiger Dateityp (oder leere Anlage): nur Name und Typ anzeigen -->
+            <xsl:value-of select="$fn"/>
+            <span class="cd">
+              <xsl:text> (</xsl:text><xsl:value-of select="@mimeCode"/>
+              <xsl:if test="normalize-space(.) != ''">
+                <xsl:text>, </xsl:text><xsl:call-template name="t"><xsl:with-param name="k" select="'ui.blocked'"/></xsl:call-template>
+              </xsl:if>
+              <xsl:text>)</xsl:text>
+            </span>
+          </xsl:otherwise>
+        </xsl:choose>
   </xsl:template>
 
   <xsl:template name="txt">
@@ -1587,6 +1658,7 @@ tr.information .iname{font-weight:500;font-style:italic}
     <zv:l k="ui.page" de="Seite" en="Page" fr="Page"/>
     <zv:l k="ui.pageof" de="von" en="of" fr="sur"/>
     <zv:l k="ui.embedded" de="im PDF eingebettet" en="embedded in this PDF" fr="intégré à ce PDF"/>
+    <zv:l k="ui.blocked" de="nicht angeboten: Dateityp nicht zulässig" en="not offered: file type not permitted" fr="non proposé : type de fichier non autorisé"/>
     <zv:l k="ui.footer" de="Automatisch erzeugte Darstellung der strukturierten Rechnungsdaten" en="Automatically generated view of the structured invoice data" fr="Représentation générée automatiquement des données structurées de la facture"/>
     <zv:l k="ui.version" de="Mustang-Visualisierung Version 1.0" en="Mustang visualization version 1.0" fr="Visualisation Mustang version 1.0"/>
     <zv:l k="ui.disclaimer" de="Keine Haftung für Richtigkeit oder Vollständigkeit dieser Visualisierung." en="No liability is accepted for the correctness or completeness of this visualization." fr="Aucune responsabilité n'est assumée quant à l'exactitude ou l'exhaustivité de cette visualisation."/>

@@ -50,9 +50,182 @@ public class VisualizationTest extends ResourceCase {
 	private static final String TARGET_PDF_UBL = "./target/testout-Visualization-ubl.pdf";
 	private static final String TARGET_PDF_UBL_CREDIT_NOTE = "./target/testout-Visualization-ubl-credit-note.pdf";
 
+	/*
+	 * Proof-of-concept invoices of GHSA-5mj9-cgm5-f5x2: an additional supporting document whose
+	 * reference (BT-122), external location (BT-124) and attachment file name try to break out
+	 * into script. CII is rendered by the extended visualization, UBL by the XRechnung stylesheets.
+	 * Attachments are only offered/embedded for the permitted MIME types (BT-125-1 and XML), with a
+	 * file name reduced to [A-Za-z0-9._-] and an extension matching the MIME type.
+	 */
+	private static final String PROBE_FILENAME_HTML = "a');alert('PROBE-FILE.html";
+	/** PROBE_FILENAME_HTML reduced to [A-Za-z0-9._-] */
+	private static final String PROBE_FILENAME_HTML_SAFE = "a___alert__PROBE-FILE.html";
+	private static final String PROBE_FILENAME_PDF = "a&quot;});app.alert(&quot;PROBE-DQ&quot;);({x:&quot;.png";
+	/** PROBE_FILENAME_PDF reduced to [A-Za-z0-9._-] */
+	private static final String PROBE_FILENAME_SAFE = "a____app.alert__PROBE-DQ_____x__.png";
+	/** base64 of an HTML page running alert('PROBE-ATT') */
+	private static final String PROBE_ATTACHMENT = "PGh0bWw+PHNjcmlwdD5hbGVydCgnUFJPQkUtQVRUJyk8L3NjcmlwdD48L2h0bWw+";
+	private static final String BLOCKED_DE = "nicht angeboten: Dateityp nicht zulässig";
+
 	@Test
 	public void testCIIVisualizationBasic() {
 		this.runZUGFeRDVisualization(new ZUGFeRDVisualizer(), "factur-x.xml", "factur-x-vis.fr.html", Language.FR);
+	}
+
+	private String ciiScriptInjectionProbe(String mimeCode, String attachmentFilename) throws IOException {
+		String xml = Files.readString(getResourceAsFile("ZF252_Beispiele/3. EN16931/E01_1_Teilrechnung/E01_01_1_Teilrechnung.xml").toPath());
+		String probe = "<ram:AdditionalReferencedDocument>"
+			+ "<ram:IssuerAssignedID>DOC-1');alert('PROBE</ram:IssuerAssignedID>"
+			+ "<ram:URIID>javascript:alert('PROBE-LINK')</ram:URIID>"
+			+ "<ram:TypeCode>916</ram:TypeCode>"
+			+ "<ram:Name>Anlage &lt;script&gt;alert('PROBE-NAME')&lt;/script&gt;</ram:Name>"
+			+ "<ram:AttachmentBinaryObject mimeCode=\"" + mimeCode + "\" filename=\"" + attachmentFilename + "\">" + PROBE_ATTACHMENT + "</ram:AttachmentBinaryObject>"
+			+ "</ram:AdditionalReferencedDocument>";
+		assertTrue(xml.contains("</ram:ApplicableHeaderTradeAgreement>"));
+		return xml.replace("</ram:ApplicableHeaderTradeAgreement>", probe + "</ram:ApplicableHeaderTradeAgreement>");
+	}
+
+	private String ublScriptInjectionProbe(String mimeCode, String attachmentFilename) throws IOException {
+		String xml = Files.readString(getResourceAsFile("ubl/01.01a-INVOICE.ubl.xml").toPath());
+		String probe = "<cac:AdditionalDocumentReference>"
+			+ "<cbc:ID>DOC-1');alert('PROBE</cbc:ID>"
+			+ "<cbc:DocumentDescription>Anlage &lt;script&gt;alert('PROBE-NAME')&lt;/script&gt;</cbc:DocumentDescription>"
+			+ "<cac:Attachment>"
+			+ "<cbc:EmbeddedDocumentBinaryObject mimeCode=\"" + mimeCode + "\" filename=\"" + attachmentFilename + "\">" + PROBE_ATTACHMENT + "</cbc:EmbeddedDocumentBinaryObject>"
+			+ "<cac:ExternalReference><cbc:URI>javascript:alert('PROBE-LINK')</cbc:URI></cac:ExternalReference>"
+			+ "</cac:Attachment>"
+			+ "</cac:AdditionalDocumentReference>";
+		assertTrue(xml.contains("<cac:AccountingSupplierParty>"));
+		return xml.replaceFirst("<cac:AccountingSupplierParty>", java.util.regex.Matcher.quoteReplacement(probe) + "<cac:AccountingSupplierParty>");
+	}
+
+	private String visualizeProbe(String xml, String outName) throws Exception {
+		String html = new ZUGFeRDVisualizer().visualize(new java.io.ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), Language.DE);
+		assertNotNull(html);
+		Files.write(Paths.get("./target/testout-" + outName), html.getBytes(StandardCharsets.UTF_8));
+		// BT-122 must not end up in JavaScript source
+		assertFalse(html.contains("alert('PROBE')\""), "BT-122 injected into an event handler");
+		// BT-124 must only become a link for http(s)/mailto
+		assertFalse(html.toLowerCase().replace(" ", "").contains("href=\"javascript:"), "BT-124 rendered as javascript: link");
+		assertTrue(html.contains("javascript:alert('PROBE-LINK')"), "BT-124 should still be shown as text");
+		// an HTML attachment must never be offered as such
+		assertFalse(html.contains("data:text/html"), "attachment offered as data:text/html");
+		assertFalse(html.contains("mimetype=\"text/html\""), "attachment offered as text/html");
+		return html;
+	}
+
+	/**
+	 * @return the JavaScript of all link actions in the PDF; asserts which attachments are embedded
+	 */
+	private java.util.List<String> pdfProbe(String xml, String outName, String... expectedEmbeddedNames) throws Exception {
+		byte[] pdf = new ZUGFeRDVisualizer().toPDF(xml, Language.DE);
+		assertNotNull(pdf);
+		Files.write(Paths.get("./target/testout-" + outName), pdf);
+		java.util.List<String> scripts = new java.util.ArrayList<>();
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			java.util.Set<String> embedded = new java.util.HashSet<>();
+			org.apache.pdfbox.pdmodel.PDDocumentNameDictionary names = doc.getDocumentCatalog().getNames();
+			if (names != null && names.getEmbeddedFiles() != null && names.getEmbeddedFiles().getNames() != null) {
+				embedded.addAll(names.getEmbeddedFiles().getNames().keySet());
+			}
+			assertEquals(java.util.Set.of(expectedEmbeddedNames), embedded, "unexpected embedded files");
+			for (org.apache.pdfbox.pdmodel.PDPage page : doc.getPages()) {
+				for (org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation annotation : page.getAnnotations()) {
+					if (annotation instanceof org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink) {
+						org.apache.pdfbox.pdmodel.interactive.action.PDAction action = ((org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink) annotation).getAction();
+						if (action instanceof org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript) {
+							scripts.add(((org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript) action).getAction());
+						}
+					}
+				}
+			}
+		}
+		return scripts;
+	}
+
+	@Test
+	public void testCIIHTMLVisualizationDoesNotInjectScript() throws Exception {
+		String html = visualizeProbe(ciiScriptInjectionProbe("text/html", PROBE_FILENAME_HTML), "script-injection-probe-cii.de.html");
+		// an attachment of a type that is not permitted is not offered at all, only named
+		assertFalse(html.contains("class=\"att\""), "attachment of a type that is not permitted offered for download");
+		assertTrue(html.contains("1-" + PROBE_FILENAME_HTML_SAFE), "attachment name not shown/sanitized");
+		assertTrue(html.contains(BLOCKED_DE));
+	}
+
+	@Test
+	public void testCIIHTMLVisualizationEnforcesExtension() throws Exception {
+		// an HTML file declared as PDF is offered as PDF and saved with .pdf, so it is not opened as HTML
+		String html = visualizeProbe(ciiScriptInjectionProbe("application/pdf", "rechnung.html"), "script-injection-probe-cii-disguised.de.html");
+		assertTrue(html.contains("download=\"rechnung.html.pdf\" href=\"data:application/pdf;base64,"), "extension not enforced");
+	}
+
+	/**
+	 * attachment-and-link-probes.xml: PoC A of GHSA-5mj9-cgm5-f5x2 as reported (FeRD sample
+	 * E01_01_1_Teilrechnung with the probing AdditionalReferencedDocument, attachment of type text/html).
+	 * The extended HTML visualization contains no script of its own, so there must be no
+	 * script element, no event handler and no link at all.
+	 */
+	@Test
+	public void testAttachmentAndLinkProbesHTML() throws Exception {
+		String xml = Files.readString(getResourceAsFile("attachment-and-link-probes.xml").toPath());
+		String html = visualizeProbe(xml, "attachment-and-link-probes.de.html");
+
+		assertFalse(java.util.regex.Pattern.compile("<script", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html).find(), "script element in output");
+		assertFalse(java.util.regex.Pattern.compile("\\son[a-z]+\\s*=", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html).find(), "event handler in output");
+		assertFalse(java.util.regex.Pattern.compile("<(iframe|object|embed|svg|base|form)\\b", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html).find(), "active element in output");
+		assertFalse(java.util.regex.Pattern.compile("\\b(?:href|src|action|formaction|download)\\s*=", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(html).find(), "unexpected link in output");
+		assertFalse(html.contains(PROBE_ATTACHMENT), "attachment data written to the page");
+		assertTrue(html.contains("1-" + PROBE_FILENAME_HTML_SAFE), "attachment name not shown/sanitized");
+		assertTrue(html.contains(BLOCKED_DE), "attachment not marked as blocked");
+		// the probes are still shown, as escaped text
+		assertTrue(html.contains("DOC-1');alert('PROBE"));
+		assertTrue(html.contains("Anlage &lt;script&gt;alert('PROBE-NAME')&lt;/script&gt;"));
+	}
+
+	@Test
+	public void testAttachmentAndLinkProbesPDF() throws Exception {
+		String xml = Files.readString(getResourceAsFile("attachment-and-link-probes.xml").toPath());
+		// text/html is not permitted: nothing embedded, no script
+		java.util.List<String> scripts = pdfProbe(xml, "attachment-and-link-probes.de.pdf");
+		assertEquals(java.util.List.of(), scripts);
+	}
+
+	@Test
+	public void testUBLHTMLVisualizationDoesNotInjectScript() throws Exception {
+		String html = visualizeProbe(ublScriptInjectionProbe("text/html", PROBE_FILENAME_HTML), "script-injection-probe-ubl.de.html");
+		// neither the "Öffnen" link nor the data for downloadData() are written
+		assertFalse(html.contains("data-ref="), "attachment of a type that is not permitted offered");
+		assertFalse(html.contains(PROBE_ATTACHMENT), "attachment data written to the page");
+	}
+
+	@Test
+	public void testUBLHTMLVisualizationEnforcesExtension() throws Exception {
+		String html = visualizeProbe(ublScriptInjectionProbe("application/pdf", "rechnung.html"), "script-injection-probe-ubl-disguised.de.html");
+		assertTrue(html.contains("onClick=\"downloadData(this.getAttribute('data-ref'))\""));
+		assertTrue(html.contains("mimetype=\"application/pdf\""));
+		assertTrue(html.contains("filename=\"rechnung.html.pdf\""), "extension not enforced");
+	}
+
+	@Test
+	public void testCIIPDFVisualizationDoesNotInjectScript() throws Exception {
+		// the extended visualization embeds attachments but does not link them, so there must be no script at all
+		java.util.List<String> scripts = pdfProbe(ciiScriptInjectionProbe("image/png", PROBE_FILENAME_PDF), "script-injection-probe-cii.de.pdf", "1-" + PROBE_FILENAME_SAFE);
+		assertEquals(java.util.List.of(), scripts);
+	}
+
+	@Test
+	public void testUBLPDFVisualizationDoesNotInjectScript() throws Exception {
+		// the attachment is embedded under its sanitized name, but not linked: FOP would create a
+		// JavaScript action for the link, which is not permitted in PDF/A
+		java.util.List<String> scripts = pdfProbe(ublScriptInjectionProbe("image/png", PROBE_FILENAME_PDF), "script-injection-probe-ubl.de.pdf", PROBE_FILENAME_SAFE);
+		assertEquals(java.util.List.of(), scripts);
+	}
+
+	@Test
+	public void testUBLPDFVisualizationSkipsForbiddenType() throws Exception {
+		// text/html is not permitted: nothing embedded, no link, no script
+		java.util.List<String> scripts = pdfProbe(ublScriptInjectionProbe("text/html", PROBE_FILENAME_HTML), "script-injection-probe-ubl-html.de.pdf");
+		assertEquals(java.util.List.of(), scripts);
 	}
 
 	@Test

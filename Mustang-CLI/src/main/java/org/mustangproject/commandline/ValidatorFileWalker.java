@@ -33,6 +33,10 @@ public class ValidatorFileWalker
 	protected boolean allValid = true;
 	protected String[] excludedFiles = {};
 
+	/**
+	 * @param expectValid true if all files are expected to be valid, false if all are expected to be invalid
+	 * @param excludedFiles names of files to skip
+	 */
 	public ValidatorFileWalker(boolean expectValid, String[] excludedFiles) {
 		this.zul = new ZUGFeRDValidator();
 		this.expectValid = expectValid;
@@ -49,6 +53,9 @@ public class ValidatorFileWalker
 		return allValid;
 	}
 
+	/**
+	 * also treat warnings as invalid
+	 */
 	public void enableFailOnWarnings() {
 		zul.enableFailOnWarnings();
 	}
