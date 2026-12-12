@@ -222,6 +222,28 @@ public class VisualizationTest extends ResourceCase {
 	}
 
 	@Test
+	public void testUBLPDFVisualizationEmbedsWrappedBase64Attachment() throws Exception {
+		byte[] original = new byte[400];
+		for (int i = 0; i < original.length; i++) {
+			original[i] = (byte) (i * 7 + 3);
+		}
+		String encoded = java.util.Base64.getMimeEncoder(76, "\n".getBytes(StandardCharsets.UTF_8)).encodeToString(original);
+		assertTrue(encoded.contains("\n"));
+		String xml = Files.readString(getResourceAsFile("ubl/01.01a-INVOICE.ubl.xml").toPath());
+		String attachment = "<cac:AdditionalDocumentReference><cbc:ID>DOC-1</cbc:ID><cac:Attachment>"
+			+ "<cbc:EmbeddedDocumentBinaryObject mimeCode=\"image/png\" filename=\"wrapped.png\">\n" + encoded + "\n</cbc:EmbeddedDocumentBinaryObject>"
+			+ "</cac:Attachment></cac:AdditionalDocumentReference>";
+		xml = xml.replaceFirst("<cac:AccountingSupplierParty>", java.util.regex.Matcher.quoteReplacement(attachment) + "<cac:AccountingSupplierParty>");
+		byte[] pdf = new ZUGFeRDVisualizer().toPDF(xml, Language.DE);
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification spec =
+				doc.getDocumentCatalog().getNames().getEmbeddedFiles().getNames().get("wrapped.png");
+			assertNotNull(spec, "attachment not embedded");
+			assertTrue(java.util.Arrays.equals(original, spec.getEmbeddedFile().toByteArray()), "embedded attachment differs from original");
+		}
+	}
+
+	@Test
 	public void testUBLPDFVisualizationSkipsForbiddenType() throws Exception {
 		// text/html is not permitted: nothing embedded, no link, no script
 		java.util.List<String> scripts = pdfProbe(ublScriptInjectionProbe("text/html", PROBE_FILENAME_HTML), "script-injection-probe-ubl-html.de.pdf");

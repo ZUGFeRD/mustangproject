@@ -400,7 +400,7 @@
     <xsl:if test="$mime != '' and normalize-space(.) != ''">
       <pdf:embedded-file>
         <xsl:attribute name="filename"><xsl:value-of select="xrv:attachment-filename($identifier, @mime_code)"/></xsl:attribute>
-        <xsl:attribute name="src">data:<xsl:value-of select="$mime"/>;base64,<xsl:value-of select="normalize-space(.)"/></xsl:attribute>
+        <xsl:attribute name="src">data:<xsl:value-of select="$mime"/>;base64,<xsl:value-of select="translate(., ' &#9;&#10;&#13;', '')"/></xsl:attribute>
       </pdf:embedded-file>
     </xsl:if>
   </xsl:template>
