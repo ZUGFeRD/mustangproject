@@ -32,6 +32,12 @@ import org.xml.sax.SAXParseException;
  * XML helpers, e.g. for escaping and secure parsing
  */
 public class XMLTools extends XMLWriter {
+	/**
+	 * compiled schemas by URL: compiling e.g. the Factur-X or UBL XSDs takes far longer than validating
+	 * an invoice with them, and a {@link Schema} is immutable and thread-safe
+	 */
+	private static final ConcurrentHashMap<String, Schema> SCHEMA_CACHE = new ConcurrentHashMap<>();
+
 	@Override
 	public String escapeAttributeEntities(String s) {
 		return super.escapeAttributeEntities(s);
@@ -96,12 +102,6 @@ public class XMLTools extends XMLWriter {
 		dbf.setNamespaceAware(namespaceAware);
 		return dbf.newDocumentBuilder();
 	}
-
-	/**
-	 * compiled schemas by URL: compiling e.g. the Factur-X or UBL XSDs takes far longer than validating
-	 * an invoice with them, and a {@link Schema} is immutable and thread-safe
-	 */
-	private static final ConcurrentHashMap<String, Schema> SCHEMA_CACHE = new ConcurrentHashMap<>();
 
 	/**
 	 * @param schemaFile the XML schema, compiled on first use and then cached for the lifetime of the JVM

@@ -93,8 +93,9 @@ public interface IZUGFeRDTradeSettlementPayment extends IZUGFeRDTradeSettlement 
 	@JsonIgnore
 	default String getSettlementXML(Profile profile) {
 		List<Profile> basicProfiles = Arrays.asList(Profiles.getByName("Basic", 1), Profiles.getByName("BasicWL", 2), Profiles.getByName("Basic", 2));
+		List<Profile> zf2BasicProfiles = Arrays.asList(Profiles.getByName("BasicWL", 2), Profiles.getByName("Basic", 2));
 		String accountNameStr = "";
-		if (getAccountName() != null) {
+		if (getAccountName() != null && !zf2BasicProfiles.contains(profile)) {
 			accountNameStr = "<ram:AccountName>" + XMLTools.encodeXML(getAccountName()) + "</ram:AccountName>";
 		}
 
@@ -110,7 +111,7 @@ public interface IZUGFeRDTradeSettlementPayment extends IZUGFeRDTradeSettlement 
 				+ (getOwnIBAN() == null && getProprietaryID() != null ? "<ram:ProprietaryID>" + XMLTools.encodeXML(getProprietaryID()) + "</ram:ProprietaryID>" : "")
 				+ "</ram:PayeePartyCreditorFinancialAccount>";
 		}
-		if (!basicProfiles.contains(profile) && getOwnBIC() != null) {
+		if (!zf2BasicProfiles.contains(profile) && getOwnBIC() != null) {
 			xml += "<ram:PayeeSpecifiedCreditorFinancialInstitution>"
 					+ "<ram:BICID>" + XMLTools.encodeXML(getOwnBIC()) + "</ram:BICID>"
 					// + " <ram:Name>"+trans.getOwnBankName()+"</ram:Name>"
