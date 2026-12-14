@@ -637,6 +637,9 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 					xml.append("<ram:BilledQuantity unitCode=\"" + XMLTools.encodeXML(currentItem.getProduct().getUnit()) + "\">" + quantityFormat(currentItem.getQuantity()) + "</ram:BilledQuantity>");
 				}
 				if (profile == Profiles.getByName("EXTENDED") || profile == Profiles.getByName("EXTENDED-CTC-FR")) {
+					if (currentItem.getLineShipTo() != null) {
+						xml.append("<ram:ShipToTradeParty>" + getTradePartyAsXML(currentItem.getLineShipTo(), false, true) + "</ram:ShipToTradeParty>");
+					}
 					if (currentItem.getDespatchAdviceReferencedDocument() != null && !currentItem.getDespatchAdviceReferencedDocument().getAsCII(profile).isEmpty()) {
 						xml.append("<ram:DespatchAdviceReferencedDocument>");
 						xml.append(currentItem.getDespatchAdviceReferencedDocument().getAsCII(profile));
