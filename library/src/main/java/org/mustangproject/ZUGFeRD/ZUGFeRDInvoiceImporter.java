@@ -415,13 +415,13 @@ public class ZUGFeRDInvoiceImporter {
 		XPathExpression xpr = xpath.compile("//*[local-name()=\"SellerTradeParty\"]|//*[local-name()=\"AccountingSupplierParty\"]/*");
 		NodeList SellerNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 
-		XPathExpression shipEx = xpath.compile("//*[local-name()=\"ShipToTradeParty\"]");
+		XPathExpression shipEx = xpath.compile("//*[local-name()=\"ApplicableHeaderTradeDelivery\" or local-name()=\"ApplicableSupplyChainTradeDelivery\"]/*[local-name()=\"ShipToTradeParty\"]");
 		NodeList deliveryNodes = (NodeList) shipEx.evaluate(getDocument(), XPathConstants.NODESET);
 		if (deliveryNodes.getLength() > 0) {
 			zpp.setDeliveryAddress(new TradeParty(deliveryNodes));
 		}
 
-		XPathExpression ultimateShipEx = xpath.compile("//*[local-name()=\"UltimateShipToTradeParty\"]");
+		XPathExpression ultimateShipEx = xpath.compile("//*[local-name()=\"ApplicableHeaderTradeDelivery\" or local-name()=\"ApplicableSupplyChainTradeDelivery\"]/*[local-name()=\"UltimateShipToTradeParty\"]");
 		NodeList ultimateDeliveryNodes = (NodeList) ultimateShipEx.evaluate(getDocument(), XPathConstants.NODESET);
 		if (ultimateDeliveryNodes.getLength() > 0) {
 			zpp.setEndCustomerDeliveryAddress(new TradeParty(ultimateDeliveryNodes));
