@@ -224,11 +224,13 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 	/***
 	 * since EN16931 voted not to have (or even allow) cash discounts in their core invoice the german
 	 * XRechnung CIUS defined it's own proprietary format for a freetext field
+	 * The basis amount is only written if it is set: without it, the percentage applies to the whole due amount
 	 * @return this particular cash discount in proprietary xrechnung format
 	 */
 	@Override
 	@JsonIgnore
 	public String getAsXRechnung() {
-		return "#SKONTO#TAGE=" + days + "#PROZENT=" + XMLTools.nDigitFormat(percent, 2) + "#\n";
+		String basis = basisAmount == null ? "" : "#BASISBETRAG=" + XMLTools.nDigitFormat(basisAmount, 2);
+		return "#SKONTO#TAGE=" + days + "#PROZENT=" + XMLTools.nDigitFormat(percent, 2) + basis + "#\n";
 	}
 }

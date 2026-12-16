@@ -1405,11 +1405,19 @@ public class ZUGFeRDInvoiceImporter {
 						matcher = pattern.matcher(currentLine);
 						boolean percentFound = matcher.find();
 						String percent = percentFound ? matcher.group(1) : null;
+						// optional, the closing # may be missing
+						pattern = Pattern.compile("#BASISBETRAG=([^#]*)", Pattern.CASE_INSENSITIVE);
+						matcher = pattern.matcher(currentLine);
+						String basis = matcher.find() ? matcher.group(1) : null;
 
 						if (daysFound && percentFound) {
 							try {
 								cd.setDays(Integer.valueOf(days));
 								cd.setPercent(new BigDecimal(percent));
+								if (basis != null) {
+									// an unreadable basis also skips the line, the percentage would otherwise apply to the whole amount
+									cd.setBasisAmount(new BigDecimal(basis));
+								}
 								zpp.addCashDiscount(cd);
 							} catch (NumberFormatException e) {
 								// markers present but their values are not numeric: could not parse skonto
