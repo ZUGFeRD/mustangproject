@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import javax.xml.parsers.ParserConfigurationException;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.regex.Matcher;
 
 @TestMethodOrder(MethodOrderer.MethodName.class)
 public class VisualizationTest extends ResourceCase {
@@ -221,6 +225,28 @@ public class VisualizationTest extends ResourceCase {
 		// JavaScript action for the link, which is not permitted in PDF/A
 		java.util.List<String> scripts = pdfProbe(ublScriptInjectionProbe("image/png", PROBE_FILENAME_PDF), "script-injection-probe-ubl.de.pdf", PROBE_FILENAME_SAFE);
 		assertEquals(java.util.List.of(), scripts);
+	}
+
+	@Test
+	public void testUBLPDFVisualizationEmbedsWrappedBase64Attachment() throws Exception {
+		byte[] original = new byte[400];
+		for (int i = 0; i < original.length; i++) {
+			original[i] = (byte) (i * 7 + 3);
+		}
+		String encoded = Base64.getMimeEncoder(76, "\n".getBytes(StandardCharsets.UTF_8)).encodeToString(original);
+		assertTrue(encoded.contains("\n"));
+		String xml = Files.readString(getResourceAsFile("ubl/01.01a-INVOICE.ubl.xml").toPath());
+		String attachment = "<cac:AdditionalDocumentReference><cbc:ID>DOC-1</cbc:ID><cac:Attachment>"
+			+ "<cbc:EmbeddedDocumentBinaryObject mimeCode=\"image/png\" filename=\"wrapped.png\">\n" + encoded + "\n</cbc:EmbeddedDocumentBinaryObject>"
+			+ "</cac:Attachment></cac:AdditionalDocumentReference>";
+		xml = xml.replaceFirst("<cac:AccountingSupplierParty>", Matcher.quoteReplacement(attachment) + "<cac:AccountingSupplierParty>");
+		byte[] pdf = new ZUGFeRDVisualizer().toPDF(xml, Language.DE);
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			PDComplexFileSpecification spec =
+				doc.getDocumentCatalog().getNames().getEmbeddedFiles().getNames().get("wrapped.png");
+			assertNotNull(spec, "attachment not embedded");
+			assertTrue(Arrays.equals(original, spec.getEmbeddedFile().toByteArray()), "embedded attachment differs from original");
+		}
 	}
 
 	@Test

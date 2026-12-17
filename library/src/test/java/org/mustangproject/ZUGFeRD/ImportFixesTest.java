@@ -319,4 +319,15 @@ public class ImportFixesTest {
 			assertNull(invoice.getSender().getLegalOrganisation().getSchemedID());
 		}
 	}
+
+	@Test
+	public void testCIIHeaderShipToIgnoresLineShipTo() throws Exception {
+		Invoice invoice = importer(readResource("cii/header-ship-to-with-line-ship-to.xml")).extractInvoice();
+
+		assertNotNull(invoice.getDeliveryAddress());
+		assertNull(invoice.getDeliveryAddress().getID());
+		assertEquals("Test header delivery recipient", invoice.getDeliveryAddress().getName());
+		assertEquals("Example Street 3", invoice.getDeliveryAddress().getStreet());
+		assertEquals("Example City", invoice.getDeliveryAddress().getLocation());
+	}
 }
