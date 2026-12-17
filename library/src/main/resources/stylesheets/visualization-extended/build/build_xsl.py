@@ -94,7 +94,7 @@ ui.pageof|von|of|sur
 ui.embedded|im PDF eingebettet|embedded in this PDF|intégré à ce PDF
 ui.blocked|nicht angeboten: Dateityp nicht zulässig|not offered: file type not permitted|non proposé : type de fichier non autorisé
 ui.footer|Automatisch erzeugte Darstellung der strukturierten Rechnungsdaten|Automatically generated view of the structured invoice data|Représentation générée automatiquement des données structurées de la facture
-ui.version|Mustang-Visualisierung Version 1.0|Mustang visualization version 1.0|Visualisation Mustang version 1.0
+ui.version|Mustang-Visualisierung Version|Mustang visualization version|Visualisation Mustang version
 ui.disclaimer|Keine Haftung für Richtigkeit oder Vollständigkeit dieser Visualisierung.|No liability is accepted for the correctness or completeness of this visualization.|Aucune responsabilité n'est assumée quant à l'exactitude ou l'exhaustivité de cette visualisation.
 ui.nocii|Das Dokument ist keine ZUGFeRD/Factur-X-Rechnung (rsm:CrossIndustryInvoice).|The document is not a ZUGFeRD/Factur-X invoice (rsm:CrossIndustryInvoice).|Le document n'est pas une facture ZUGFeRD/Factur-X (rsm:CrossIndustryInvoice).
 

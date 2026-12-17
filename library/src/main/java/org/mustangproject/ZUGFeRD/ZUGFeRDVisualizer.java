@@ -273,6 +273,8 @@ public class ZUGFeRDVisualizer {
 		Transformer transformer = templates(XSL_CII_FO, true).newTransformer();
 		transformer.setParameter("lang", (lang == null ? Language.DE : lang).name().toLowerCase());
 		transformer.setParameter("showBT", showBTs ? "true" : "false");
+		// shown in the footer and used as the PDF creator ("Visualization by Mustang v...")
+		transformer.setParameter("mustangVersion", Version.VERSION);
 
 		transformer.transform(new StreamSource(xmlFile), foResult);
 	}
@@ -289,6 +291,8 @@ public class ZUGFeRDVisualizer {
 		Transformer transformer = templates(XSL_CII_HTML, true).newTransformer();
 		transformer.setParameter("lang", (lang == null ? Language.DE : lang).name().toLowerCase());
 		transformer.setParameter("showBT", showBTs ? "true" : "false");
+		// shown in the footer and in the generator meta tag ("Visualization by Mustang v...")
+		transformer.setParameter("mustangVersion", Version.VERSION);
 
 		transformer.transform(new StreamSource(xmlFile), new StreamResult(htmlOutStream));
 	}

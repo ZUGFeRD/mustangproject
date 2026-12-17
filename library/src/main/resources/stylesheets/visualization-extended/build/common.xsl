@@ -27,6 +27,9 @@
   <!-- COMMON-BEGIN -->
   <xsl:param name="lang" select="'de'"/>
   <xsl:param name="showBT" select="''"/>
+  <!-- Mustang-Version (von ZUGFeRDVisualizer gesetzt); leer: keine Versionsangabe -->
+  <xsl:param name="mustangVersion" select="''"/>
+  <xsl:variable name="MV" select="normalize-space($mustangVersion)"/>
 
   <xsl:variable name="btNorm" select="translate(normalize-space($showBT),'FALSENOI','falsenoi')"/>
   <xsl:variable name="BTON" select="$btNorm!='' and $btNorm!='false' and $btNorm!='0' and $btNorm!='no' and $btNorm!='nein' and $btNorm!='off'"/>

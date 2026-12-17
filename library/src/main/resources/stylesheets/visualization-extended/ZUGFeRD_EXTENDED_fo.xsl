@@ -57,6 +57,9 @@
 
   <xsl:param name="lang" select="'de'"/>
   <xsl:param name="showBT" select="''"/>
+  <!-- Mustang-Version (von ZUGFeRDVisualizer gesetzt); leer: keine Versionsangabe -->
+  <xsl:param name="mustangVersion" select="''"/>
+  <xsl:variable name="MV" select="normalize-space($mustangVersion)"/>
 
   <xsl:variable name="btNorm" select="translate(normalize-space($showBT),'FALSENOI','falsenoi')"/>
   <xsl:variable name="BTON" select="$btNorm!='' and $btNorm!='false' and $btNorm!='0' and $btNorm!='no' and $btNorm!='nein' and $btNorm!='off'"/>
@@ -777,7 +780,7 @@
               <dc:description><rdf:Alt><rdf:li xml:lang="x-default"><xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template></rdf:li></rdf:Alt></dc:description>
             </rdf:Description>
             <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-              <xmp:CreatorTool>ZUGFeRD 2.5.2 EXTENDED PDF visualization (XSLT)</xmp:CreatorTool>
+              <xmp:CreatorTool>Visualization by Mustang<xsl:if test="$MV != ''"> v<xsl:value-of select="$MV"/></xsl:if></xmp:CreatorTool>
             </rdf:Description>
           </rdf:RDF>
         </x:xmpmeta>
@@ -1694,8 +1697,13 @@
       <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template>
       <xsl:text> · ZUGFeRD 2.5.2 / Factur-X 1.09.2 · </xsl:text>
       <xsl:call-template name="profileName"/>
-      <xsl:text> · </xsl:text>
-      <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.version'"/></xsl:call-template>
+      <xsl:if test="$MV != ''">
+        <xsl:text> · </xsl:text>
+        <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.version'"/></xsl:call-template>
+        <xsl:text> </xsl:text>
+        <!-- not broken at the hyphen of e.g. 2.27.1-SNAPSHOT -->
+        <fo:inline keep-together.within-line="always"><xsl:value-of select="$MV"/></fo:inline>
+      </xsl:if>
       <fo:block space-before="2pt"><xsl:call-template name="t"><xsl:with-param name="k" select="'ui.disclaimer'"/></xsl:call-template></fo:block>
     </fo:block>
   </xsl:template>
@@ -2087,7 +2095,7 @@
     <zv:l k="ui.embedded" de="im PDF eingebettet" en="embedded in this PDF" fr="intégré à ce PDF"/>
     <zv:l k="ui.blocked" de="nicht angeboten: Dateityp nicht zulässig" en="not offered: file type not permitted" fr="non proposé : type de fichier non autorisé"/>
     <zv:l k="ui.footer" de="Automatisch erzeugte Darstellung der strukturierten Rechnungsdaten" en="Automatically generated view of the structured invoice data" fr="Représentation générée automatiquement des données structurées de la facture"/>
-    <zv:l k="ui.version" de="Mustang-Visualisierung Version 1.0" en="Mustang visualization version 1.0" fr="Visualisation Mustang version 1.0"/>
+    <zv:l k="ui.version" de="Mustang-Visualisierung Version" en="Mustang visualization version" fr="Visualisation Mustang version"/>
     <zv:l k="ui.disclaimer" de="Keine Haftung für Richtigkeit oder Vollständigkeit dieser Visualisierung." en="No liability is accepted for the correctness or completeness of this visualization." fr="Aucune responsabilité n'est assumée quant à l'exactitude ou l'exhaustivité de cette visualisation."/>
     <zv:l k="ui.nocii" de="Das Dokument ist keine ZUGFeRD/Factur-X-Rechnung (rsm:CrossIndustryInvoice)." en="The document is not a ZUGFeRD/Factur-X invoice (rsm:CrossIndustryInvoice)." fr="Le document n'est pas une facture ZUGFeRD/Factur-X (rsm:CrossIndustryInvoice)."/>
     <zv:l k="ExchangedDocumentContext" de="Dokumentkontext" en="Document context" fr="Contexte du document"/>

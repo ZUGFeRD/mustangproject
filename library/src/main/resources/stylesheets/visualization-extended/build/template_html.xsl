@@ -79,7 +79,9 @@
       <head>
         <meta charset="UTF-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
-        <meta name="generator" content="ZUGFeRD 2.5.2 EXTENDED HTML visualization (XSLT)"/>
+        <meta name="generator">
+          <xsl:attribute name="content">Visualization by Mustang<xsl:if test="$MV != ''"> v<xsl:value-of select="$MV"/></xsl:if></xsl:attribute>
+        </meta>
         <title><xsl:value-of select="$title"/><xsl:text> </xsl:text><xsl:value-of select="$DOC/ram:ID"/></title>
         <style><xsl:call-template name="css"/></style>
       </head>
@@ -787,8 +789,13 @@
       <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template>
       <xsl:text> · ZUGFeRD 2.5.2 / Factur-X 1.09.2 · </xsl:text>
       <xsl:call-template name="profileName"/>
-      <xsl:text> · </xsl:text>
-      <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.version'"/></xsl:call-template>
+      <xsl:if test="$MV != ''">
+        <xsl:text> · </xsl:text>
+        <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.version'"/></xsl:call-template>
+        <xsl:text> </xsl:text>
+        <!-- not broken at the hyphen of e.g. 2.27.1-SNAPSHOT -->
+        <span style="white-space:nowrap"><xsl:value-of select="$MV"/></span>
+      </xsl:if>
       <div class="disclaimer"><xsl:call-template name="t"><xsl:with-param name="k" select="'ui.disclaimer'"/></xsl:call-template></div>
     </footer>
   </xsl:template>

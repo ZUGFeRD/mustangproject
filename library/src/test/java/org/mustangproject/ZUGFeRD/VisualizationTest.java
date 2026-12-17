@@ -66,6 +66,8 @@ public class VisualizationTest extends ResourceCase {
 	/** base64 of an HTML page running alert('PROBE-ATT') */
 	private static final String PROBE_ATTACHMENT = "PGh0bWw+PHNjcmlwdD5hbGVydCgnUFJPQkUtQVRUJyk8L3NjcmlwdD48L2h0bWw+";
 	private static final String BLOCKED_DE = "nicht angeboten: Dateityp nicht zulässig";
+	/** stands for {@link Version#VERSION} in the expected HTML files, so they need no update on a release */
+	private static final String MUSTANG_VERSION_PLACEHOLDER = "@@MUSTANG_VERSION@@";
 
 	@Test
 	public void testCIIVisualizationBasic() {
@@ -277,9 +279,31 @@ public class VisualizationTest extends ResourceCase {
 		assertTrue(result.contains("163,16&nbsp;GBP"));
 		assertTrue(result.contains("Umsatzsteuer (EUR)<span class=\"bt\">BT-111</span>"));
 		assertTrue(result.contains("183,14&nbsp;EUR"));
-		// footer: name/version of the visualization and disclaimer
-		assertTrue(result.contains("Mustang-Visualisierung Version 1.0"));
+		// footer: name and Mustang version of the visualization and disclaimer
+		assertTrue(result.contains(versionLine("Mustang-Visualisierung Version")));
 		assertTrue(result.contains("Keine Haftung für Richtigkeit oder Vollständigkeit dieser Visualisierung."));
+		assertTrue(result.contains("<meta name=\"generator\" content=\"Visualization by Mustang v" + Version.VERSION + "\">"));
+	}
+
+	@Test
+	public void testPDFCreatorNamesMustangVersion() throws Exception {
+		String xml = Files.readString(getResourceAsFile("factur-x.xml").toPath(), StandardCharsets.UTF_8);
+		byte[] pdf = new ZUGFeRDVisualizer().toPDF(xml, Language.DE);
+		assertNotNull(pdf);
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			String expected = "Visualization by Mustang v" + Version.VERSION;
+			assertEquals(expected, doc.getDocumentInformation().getCreator());
+			String xmp = new String(doc.getDocumentCatalog().getMetadata().toByteArray(), StandardCharsets.UTF_8);
+			assertTrue(xmp.contains("<xmp:CreatorTool>" + expected + "</xmp:CreatorTool>"), "XMP CreatorTool: " + xmp);
+		}
+	}
+
+	/**
+	 * @param label the localized "visualization version" label
+	 * @return the footer text naming the Mustang version, which is kept together on one line
+	 */
+	private static String versionLine(String label) {
+		return label + " <span style=\"white-space:nowrap\">" + Version.VERSION + "</span>";
 	}
 
 	@Test
@@ -299,7 +323,7 @@ public class VisualizationTest extends ResourceCase {
 		assertTrue(result.contains("Regulatory information<span class=\"cd\"> (REG)</span>"));
 		assertFalse(result.contains("Verkäufer"));
 		assertFalse(result.contains("Umsatzsteuer"));
-		assertTrue(result.contains("Mustang visualization version 1.0"));
+		assertTrue(result.contains(versionLine("Mustang visualization version")));
 		assertTrue(result.contains("No liability is accepted for the correctness or completeness of this visualization."));
 	}
 
@@ -316,7 +340,7 @@ public class VisualizationTest extends ResourceCase {
 		assertTrue(result.contains("Montant à payer"));
 		assertTrue(result.contains("850,00"));
 		assertTrue(result.contains("15/11/2024"));
-		assertTrue(result.contains("Visualisation Mustang version 1.0"));
+		assertTrue(result.contains(versionLine("Visualisation Mustang version")));
 		assertTrue(result.contains("Aucune responsabilité n'est assumée quant à l'exactitude ou l'exhaustivité de cette visualisation."));
 		assertFalse(result.contains("Verkäufer"));
 	}
@@ -402,12 +426,15 @@ public class VisualizationTest extends ResourceCase {
 			expected = Files.readString(expectedResult.toPath());
 
 			/* remove file endings so that tests can also pass after checking
-			   out from git with arbitrary options (which may include CSRF changes)
+			   out from git with arbitrary options (which may include CSRF changes).
+			   The expected files contain a placeholder for the Mustang version, which
+			   the visualization writes into the footer and the generator meta tag.
 			 */
 			assertEquals(expected.replace("\r", "")
 					.replace("\n", "")
 					.replace("\t", "")
-					.replace(" ", ""), result.replace("\r", "")
+					.replace(" ", ""), result.replace(Version.VERSION, MUSTANG_VERSION_PLACEHOLDER)
+					.replace("\r", "")
 					.replace("\n", "")
 					.replace("\t", "")
 					.replace(" ", ""));

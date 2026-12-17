@@ -211,7 +211,7 @@
               <dc:description><rdf:Alt><rdf:li xml:lang="x-default"><xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template></rdf:li></rdf:Alt></dc:description>
             </rdf:Description>
             <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-              <xmp:CreatorTool>ZUGFeRD 2.5.2 EXTENDED PDF visualization (XSLT)</xmp:CreatorTool>
+              <xmp:CreatorTool>Visualization by Mustang<xsl:if test="$MV != ''"> v<xsl:value-of select="$MV"/></xsl:if></xmp:CreatorTool>
             </rdf:Description>
           </rdf:RDF>
         </x:xmpmeta>
@@ -1128,8 +1128,13 @@
       <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template>
       <xsl:text> · ZUGFeRD 2.5.2 / Factur-X 1.09.2 · </xsl:text>
       <xsl:call-template name="profileName"/>
-      <xsl:text> · </xsl:text>
-      <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.version'"/></xsl:call-template>
+      <xsl:if test="$MV != ''">
+        <xsl:text> · </xsl:text>
+        <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.version'"/></xsl:call-template>
+        <xsl:text> </xsl:text>
+        <!-- not broken at the hyphen of e.g. 2.27.1-SNAPSHOT -->
+        <fo:inline keep-together.within-line="always"><xsl:value-of select="$MV"/></fo:inline>
+      </xsl:if>
       <fo:block space-before="2pt"><xsl:call-template name="t"><xsl:with-param name="k" select="'ui.disclaimer'"/></xsl:call-template></fo:block>
     </fo:block>
   </xsl:template>
