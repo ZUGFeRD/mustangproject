@@ -5,8 +5,9 @@ aus common.xsl (an der Markierung @@COMMON@@).
 
 Eingebettet werden
   * Beschriftungen (DE/EN/FR) für alle Elemente des EXTENDED-Schemas (unten gepflegt),
-  * Codelisten (EN/FR aus "1_FACTUR-X 1.09.2 - EN FR.xlsx", DE/FR-Ergänzungen unten),
-  * Zuordnung XPath -> BT/BG-Kennung (aus dem Blatt "Factur-X CII D22B EXTENDED").
+  * Codelisten (EN/FR aus "1_FACTUR-X 1.10.0 - EN FR.xlsx", DE/FR-Ergänzungen unten),
+  * Zuordnung XPath -> BT/BG-Kennung (aus dem Blatt "Factur-X CII D25A-1 EXTENDED",
+    bei älteren Excel-Dateien "Factur-X CII D22B EXTENDED").
 
 Aufruf:  python build_xsl.py   (benötigt openpyxl)
 
@@ -25,7 +26,7 @@ import openpyxl
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-XLSX = os.path.join(ROOT, "Dokumentation", "1_FACTUR-X 1.09.2 - EN FR.xlsx")
+XLSX = os.path.join(ROOT, "Dokumentation", "1_FACTUR-X 1.10.0 - EN FR.xlsx")
 COMMON = os.path.join(HERE, "common.xsl")
 TEMPLATES = [  # (Vorlage, Ausgabe)
     (os.path.join(HERE, "template_html.xsl"), os.path.join(HERE, "..", "ZUGFeRD_EXTENDED_html.xsl")),
@@ -190,6 +191,9 @@ NetPriceProductTradePrice|Nettopreis|Net price|Prix net
 ChargeAmount|Preis|Price|Prix
 GrossPriceProductTradePrice/ChargeAmount|Nettolistenpreis|Item gross price (excl. VAT)|Prix brut HT
 NetPriceProductTradePrice/ChargeAmount|Nettopreis|Item net price|Prix net
+EffectiveNetProductTradePrice|Effektiver Nettopreis|Effective net price|Prix net effectif
+EffectiveNetProductTradePrice/ChargeAmount|Effektiver Nettopreis|Item effective net price|Prix net effectif
+ProductTradePrice/TypeCode|Preisart|Price type|Type de prix
 BasisQuantity|Basismenge|Base quantity|Quantité de base
 ProductTradePrice/BasisQuantity|Preisbasismenge|Item price base quantity|Quantité de base du prix
 AppliedTradeAllowanceCharge|Preisnachlass oder -zuschlag|Price allowance or charge|Remise ou majoration sur prix
@@ -212,6 +216,8 @@ ApplicableTradeTax|Umsatzsteuer|VAT|TVA
 CalculatedAmount|Steuerbetrag|Tax amount|Montant de la taxe
 TradeTax/TypeCode|Steuerart|Tax type|Type de taxe
 TradeTax/BasisAmount|Bemessungsgrundlage|Taxable amount|Base d'imposition
+TradeTax/GrandTotalAmount|Betrag inkl. USt.|Amount incl. VAT|Montant TTC
+ApplicableTradeTax/GrandTotalAmount|Bemessungsgrundlage inkl. USt.|Taxable amount incl. VAT|Base d'imposition TTC
 ExemptionReason|Befreiungsgrund|Exemption reason|Motif d'exonération
 ExemptionReasonCode|Befreiungsgrund (Code)|Exemption reason code|Code du motif d'exonération
 CategoryCode|Umsatzsteuerkategorie|VAT category|Catégorie de TVA
@@ -523,6 +529,8 @@ CODES = r"""
 2475|29|Lieferdatum|Date de livraison
 2475|72|Zahlungsdatum|Date de paiement
 
+5387|AAK|Neuer Preis|Nouveau prix
+5387|AAL|Alter Preis|Ancien prix
 linereason|DETAIL|Normale Position|Ligne standard
 linereason|GROUP|Gruppe / Zwischensumme|Groupe / sous-total
 linereason|INFORMATION|Nur zur Information|Pour information uniquement
@@ -777,7 +785,7 @@ def main():
     simple = {"1001": (1, 1), "7161": (9, 1), "5189": (13, 1), "4451": (20, 1), "1153": (35, 1),
               "7143": (38, 1), "eas": (48, 1), "vatex": (51, 1), "5305": (62, 1), "5153": (69, 1),
               "linereason": (77, 1), "nonvat": (80, 1), "incoterms": (84, 1), "1229": (92, 1),
-              "lang": (96, 1), "8067": (99, 1)}
+              "lang": (96, 1), "8067": (99, 1), "5387": (103, 1)}
     for lst, (c, n) in simple.items():
         for code, name in col(c, n):
             put(lst, code, en=name)
@@ -829,7 +837,8 @@ def main():
             codes.setdefault(("country", "EL"), {}).setdefault(lang, v)
 
     # ---------------- BT-Zuordnung
-    ws = wb["Factur-X CII D22B EXTENDED"]
+    ws = wb[next(n for n in wb.sheetnames if n.startswith("Factur-X CII D") and n.endswith(" EXTENDED")
+               and not n.startswith("Factur-X CII D16"))]
     bt = {}
     for i, r in enumerate(ws.iter_rows(values_only=True)):
         if i < 4:
@@ -869,6 +878,10 @@ def main():
             if len(ac) == 2:
                 v["false"] = ac[0]
                 v["true"] = " / ".join([ac[1]] + tx)
+            elif len(ac) == 1 and len(tx) == 1 and ids.index(ac[0]) == 0:
+                # z. B. BT-X-620 (Preisnachlass) / BT-X-622 (Preiszuschlag oder sonstige Steuer)
+                v["false"] = ac[0]
+                v["true"] = tx[0]
         elif "SpecifiedTaxRegistration" in path:
             for b, t in zip(ids, terms):
                 v["FC" if ("registration" in t or "local" in t) else "VA"] = b

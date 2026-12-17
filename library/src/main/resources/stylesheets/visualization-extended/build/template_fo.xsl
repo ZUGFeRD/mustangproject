@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ZUGFeRD 2.5.2 / Factur-X 1.09.2 - Profil EXTENDED - PDF-Visualisierung (XSL-FO)
+  ZUGFeRD 2.6.0 / Factur-X 1.10.0 - Profil EXTENDED - PDF-Visualisierung (XSL-FO)
   ==============================================================================
   Wandelt eine ZUGFeRD/Factur-X CII-Rechnung (rsm:CrossIndustryInvoice) in
   XSL-FO um, z. B. für Apache FOP. Inhalt und Beschriftungen entsprechen der
@@ -748,6 +748,8 @@
               <xsl:if test="ram:ChargeIndicator/udt:Indicator='false'">&#8722;&#160;</xsl:if>
               <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ActualAmount"/></xsl:call-template>
             </fo:inline>
+            <xsl:if test="ram:CategoryTradeTax/ram:GrandTotalAmount"><xsl:text> </xsl:text></xsl:if>
+            <xsl:apply-templates select="ram:CategoryTradeTax/ram:GrandTotalAmount" mode="inline"/>
           </fo:block>
         </xsl:for-each>
       </fo:table-cell>
@@ -764,18 +766,32 @@
       </fo:table-cell>
       <fo:table-cell xsl:use-attribute-sets="td" border-bottom="{$rowBB}" text-align="end">
         <fo:block>
-          <xsl:for-each select="$ag/ram:NetPriceProductTradePrice">
+          <xsl:for-each select="$ag/ram:NetPriceProductTradePrice[not(ram:TypeCode)]">
             <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="perBasis"/>
           </xsl:for-each>
         </fo:block>
-        <xsl:for-each select="$ag/ram:GrossPriceProductTradePrice[normalize-space(ram:ChargeAmount) != normalize-space(../ram:NetPriceProductTradePrice/ram:ChargeAmount)]">
+        <xsl:for-each select="$ag/ram:GrossPriceProductTradePrice[not(ram:TypeCode)][normalize-space(ram:ChargeAmount) != normalize-space(../ram:NetPriceProductTradePrice[not(ram:TypeCode)]/ram:ChargeAmount)]">
           <fo:block font-size="7.5pt" color="{$cMuted}">
             <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.gross'"/></xsl:call-template>
             <xsl:text> </xsl:text>
             <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
+            <xsl:call-template name="perBasis"/>
+          </fo:block>
+        </xsl:for-each>
+        <!-- alter/neuer Preis (BT-X-617/618, UNTDID 5387) -->
+        <xsl:for-each select="$ag/ram:NetPriceProductTradePrice[ram:TypeCode] | $ag/ram:GrossPriceProductTradePrice[ram:TypeCode]">
+          <fo:block font-size="7.5pt" color="{$cMuted}">
+            <xsl:if test="self::ram:GrossPriceProductTradePrice">
+              <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.gross'"/></xsl:call-template>
+              <xsl:text>, </xsl:text>
+            </xsl:if>
+            <xsl:call-template name="codeOrRaw"><xsl:with-param name="list" select="'5387'"/><xsl:with-param name="v" select="ram:TypeCode"/></xsl:call-template>
+            <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:TypeCode"/></xsl:call-template>
+            <xsl:text> </xsl:text>
+            <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="perBasis"/>
           </fo:block>
         </xsl:for-each>
@@ -849,11 +865,11 @@
                 <fo:block>
                   <xsl:call-template name="acReason"/>
                 </fo:block>
-                <xsl:if test="ram:SequenceNumeric | ram:BasisQuantity | ram:CategoryTradeTax/ram:TypeCode[. != 'VAT'] | ram:CategoryTradeTax/ram:ExemptionReason | ram:CategoryTradeTax/ram:ExemptionReasonCode">
+                <xsl:if test="ram:SequenceNumeric | ram:BasisQuantity | ram:CategoryTradeTax/ram:TypeCode[. != 'VAT'] | ram:CategoryTradeTax/ram:ExemptionReason | ram:CategoryTradeTax/ram:ExemptionReasonCode | ram:CategoryTradeTax/ram:GrandTotalAmount">
                   <fo:block font-size="7.5pt">
                     <xsl:apply-templates select="ram:SequenceNumeric | ram:BasisQuantity" mode="inline"/>
                     <xsl:for-each select="ram:CategoryTradeTax">
-                      <xsl:apply-templates select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode" mode="inline"/>
+                      <xsl:apply-templates select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode | ram:GrandTotalAmount" mode="inline"/>
                     </xsl:for-each>
                   </fo:block>
                 </xsl:if>
@@ -908,7 +924,12 @@
         <fo:table-body>
           <xsl:for-each select="$S/ram:SpecifiedLogisticsServiceCharge">
             <fo:table-row keep-together.within-page="always">
-              <fo:table-cell xsl:use-attribute-sets="td"><fo:block><xsl:value-of select="ram:Description"/><xsl:call-template name="bt"><xsl:with-param name="n" select="ram:Description"/></xsl:call-template></fo:block></fo:table-cell>
+              <fo:table-cell xsl:use-attribute-sets="td">
+                <fo:block><xsl:value-of select="ram:Description"/><xsl:call-template name="bt"><xsl:with-param name="n" select="ram:Description"/></xsl:call-template></fo:block>
+                <xsl:if test="ram:AppliedTradeTax/ram:GrandTotalAmount">
+                  <fo:block font-size="7.5pt"><xsl:apply-templates select="ram:AppliedTradeTax/ram:GrandTotalAmount" mode="inline"/></fo:block>
+                </xsl:if>
+              </fo:table-cell>
               <fo:table-cell xsl:use-attribute-sets="td" text-align="end">
                 <fo:block/>
                 <xsl:for-each select="ram:AppliedTradeTax">
@@ -962,7 +983,7 @@
                 </fo:block>
                 <xsl:variable name="more" select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode
                                                 | ram:LineTotalBasisAmount | ram:AllowanceChargeBasisAmount
-                                                | ram:TaxPointDate | ram:DueDateTypeCode"/>
+                                                | ram:TaxPointDate | ram:DueDateTypeCode | ram:GrandTotalAmount"/>
                 <xsl:if test="$more">
                   <fo:block font-size="7.5pt"><xsl:apply-templates select="$more" mode="inline"/></fo:block>
                 </xsl:if>
@@ -1126,7 +1147,7 @@
   <xsl:template name="footer">
     <fo:block space-before="18pt" border-top="0.4pt solid {$cLine}" padding-top="3pt" font-size="7pt" color="{$cMuted}" keep-with-previous.within-page="always">
       <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template>
-      <xsl:text> · ZUGFeRD 2.5.2 / Factur-X 1.09.2 · </xsl:text>
+      <xsl:text> · ZUGFeRD 2.6.0 / Factur-X 1.10.0 · </xsl:text>
       <xsl:call-template name="profileName"/>
       <xsl:if test="$MV != ''">
         <xsl:text> · </xsl:text>

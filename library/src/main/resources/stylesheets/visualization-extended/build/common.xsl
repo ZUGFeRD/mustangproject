@@ -216,6 +216,7 @@
           <xsl:when test="$pn = 'SpecifiedTradeSettlementPaymentMeans'">4461</xsl:when>
           <xsl:when test="$pn = 'ApplicableTradeTax' or $pn = 'IncludedTradeTax' or $pn = 'CategoryTradeTax' or $pn = 'AppliedTradeTax'">5153</xsl:when>
           <xsl:when test="$pn = 'ApplicableProductCharacteristic'">6313</xsl:when>
+          <xsl:when test="substring($pn, string-length($pn) - 16) = 'ProductTradePrice'">5387</xsl:when>
           <xsl:when test="$pn = 'ReceivableSpecifiedTradeAccountingAccount'">acc</xsl:when>
           <xsl:when test="$pn = 'DefinedTradeContact'">3139</xsl:when>
         </xsl:choose>

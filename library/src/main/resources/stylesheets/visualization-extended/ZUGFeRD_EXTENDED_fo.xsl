@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ZUGFeRD 2.5.2 / Factur-X 1.09.2 - Profil EXTENDED - PDF-Visualisierung (XSL-FO)
+  ZUGFeRD 2.6.0 / Factur-X 1.10.0 - Profil EXTENDED - PDF-Visualisierung (XSL-FO)
   ==============================================================================
   Wandelt eine ZUGFeRD/Factur-X CII-Rechnung (rsm:CrossIndustryInvoice) in
   XSL-FO um, z. B. für Apache FOP. Inhalt und Beschriftungen entsprechen der
@@ -246,6 +246,7 @@
           <xsl:when test="$pn = 'SpecifiedTradeSettlementPaymentMeans'">4461</xsl:when>
           <xsl:when test="$pn = 'ApplicableTradeTax' or $pn = 'IncludedTradeTax' or $pn = 'CategoryTradeTax' or $pn = 'AppliedTradeTax'">5153</xsl:when>
           <xsl:when test="$pn = 'ApplicableProductCharacteristic'">6313</xsl:when>
+          <xsl:when test="substring($pn, string-length($pn) - 16) = 'ProductTradePrice'">5387</xsl:when>
           <xsl:when test="$pn = 'ReceivableSpecifiedTradeAccountingAccount'">acc</xsl:when>
           <xsl:when test="$pn = 'DefinedTradeContact'">3139</xsl:when>
         </xsl:choose>
@@ -1317,6 +1318,8 @@
               <xsl:if test="ram:ChargeIndicator/udt:Indicator='false'">&#8722;&#160;</xsl:if>
               <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ActualAmount"/></xsl:call-template>
             </fo:inline>
+            <xsl:if test="ram:CategoryTradeTax/ram:GrandTotalAmount"><xsl:text> </xsl:text></xsl:if>
+            <xsl:apply-templates select="ram:CategoryTradeTax/ram:GrandTotalAmount" mode="inline"/>
           </fo:block>
         </xsl:for-each>
       </fo:table-cell>
@@ -1333,18 +1336,32 @@
       </fo:table-cell>
       <fo:table-cell xsl:use-attribute-sets="td" border-bottom="{$rowBB}" text-align="end">
         <fo:block>
-          <xsl:for-each select="$ag/ram:NetPriceProductTradePrice">
+          <xsl:for-each select="$ag/ram:NetPriceProductTradePrice[not(ram:TypeCode)]">
             <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="perBasis"/>
           </xsl:for-each>
         </fo:block>
-        <xsl:for-each select="$ag/ram:GrossPriceProductTradePrice[normalize-space(ram:ChargeAmount) != normalize-space(../ram:NetPriceProductTradePrice/ram:ChargeAmount)]">
+        <xsl:for-each select="$ag/ram:GrossPriceProductTradePrice[not(ram:TypeCode)][normalize-space(ram:ChargeAmount) != normalize-space(../ram:NetPriceProductTradePrice[not(ram:TypeCode)]/ram:ChargeAmount)]">
           <fo:block font-size="7.5pt" color="{$cMuted}">
             <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.gross'"/></xsl:call-template>
             <xsl:text> </xsl:text>
             <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
+            <xsl:call-template name="perBasis"/>
+          </fo:block>
+        </xsl:for-each>
+        <!-- alter/neuer Preis (BT-X-617/618, UNTDID 5387) -->
+        <xsl:for-each select="$ag/ram:NetPriceProductTradePrice[ram:TypeCode] | $ag/ram:GrossPriceProductTradePrice[ram:TypeCode]">
+          <fo:block font-size="7.5pt" color="{$cMuted}">
+            <xsl:if test="self::ram:GrossPriceProductTradePrice">
+              <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.gross'"/></xsl:call-template>
+              <xsl:text>, </xsl:text>
+            </xsl:if>
+            <xsl:call-template name="codeOrRaw"><xsl:with-param name="list" select="'5387'"/><xsl:with-param name="v" select="ram:TypeCode"/></xsl:call-template>
+            <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:TypeCode"/></xsl:call-template>
+            <xsl:text> </xsl:text>
+            <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="perBasis"/>
           </fo:block>
         </xsl:for-each>
@@ -1418,11 +1435,11 @@
                 <fo:block>
                   <xsl:call-template name="acReason"/>
                 </fo:block>
-                <xsl:if test="ram:SequenceNumeric | ram:BasisQuantity | ram:CategoryTradeTax/ram:TypeCode[. != 'VAT'] | ram:CategoryTradeTax/ram:ExemptionReason | ram:CategoryTradeTax/ram:ExemptionReasonCode">
+                <xsl:if test="ram:SequenceNumeric | ram:BasisQuantity | ram:CategoryTradeTax/ram:TypeCode[. != 'VAT'] | ram:CategoryTradeTax/ram:ExemptionReason | ram:CategoryTradeTax/ram:ExemptionReasonCode | ram:CategoryTradeTax/ram:GrandTotalAmount">
                   <fo:block font-size="7.5pt">
                     <xsl:apply-templates select="ram:SequenceNumeric | ram:BasisQuantity" mode="inline"/>
                     <xsl:for-each select="ram:CategoryTradeTax">
-                      <xsl:apply-templates select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode" mode="inline"/>
+                      <xsl:apply-templates select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode | ram:GrandTotalAmount" mode="inline"/>
                     </xsl:for-each>
                   </fo:block>
                 </xsl:if>
@@ -1477,7 +1494,12 @@
         <fo:table-body>
           <xsl:for-each select="$S/ram:SpecifiedLogisticsServiceCharge">
             <fo:table-row keep-together.within-page="always">
-              <fo:table-cell xsl:use-attribute-sets="td"><fo:block><xsl:value-of select="ram:Description"/><xsl:call-template name="bt"><xsl:with-param name="n" select="ram:Description"/></xsl:call-template></fo:block></fo:table-cell>
+              <fo:table-cell xsl:use-attribute-sets="td">
+                <fo:block><xsl:value-of select="ram:Description"/><xsl:call-template name="bt"><xsl:with-param name="n" select="ram:Description"/></xsl:call-template></fo:block>
+                <xsl:if test="ram:AppliedTradeTax/ram:GrandTotalAmount">
+                  <fo:block font-size="7.5pt"><xsl:apply-templates select="ram:AppliedTradeTax/ram:GrandTotalAmount" mode="inline"/></fo:block>
+                </xsl:if>
+              </fo:table-cell>
               <fo:table-cell xsl:use-attribute-sets="td" text-align="end">
                 <fo:block/>
                 <xsl:for-each select="ram:AppliedTradeTax">
@@ -1531,7 +1553,7 @@
                 </fo:block>
                 <xsl:variable name="more" select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode
                                                 | ram:LineTotalBasisAmount | ram:AllowanceChargeBasisAmount
-                                                | ram:TaxPointDate | ram:DueDateTypeCode"/>
+                                                | ram:TaxPointDate | ram:DueDateTypeCode | ram:GrandTotalAmount"/>
                 <xsl:if test="$more">
                   <fo:block font-size="7.5pt"><xsl:apply-templates select="$more" mode="inline"/></fo:block>
                 </xsl:if>
@@ -1695,7 +1717,7 @@
   <xsl:template name="footer">
     <fo:block space-before="18pt" border-top="0.4pt solid {$cLine}" padding-top="3pt" font-size="7pt" color="{$cMuted}" keep-with-previous.within-page="always">
       <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template>
-      <xsl:text> · ZUGFeRD 2.5.2 / Factur-X 1.09.2 · </xsl:text>
+      <xsl:text> · ZUGFeRD 2.6.0 / Factur-X 1.10.0 · </xsl:text>
       <xsl:call-template name="profileName"/>
       <xsl:if test="$MV != ''">
         <xsl:text> · </xsl:text>
@@ -2187,6 +2209,9 @@
     <zv:l k="ChargeAmount" de="Preis" en="Price" fr="Prix"/>
     <zv:l k="GrossPriceProductTradePrice/ChargeAmount" de="Nettolistenpreis" en="Item gross price (excl. VAT)" fr="Prix brut HT"/>
     <zv:l k="NetPriceProductTradePrice/ChargeAmount" de="Nettopreis" en="Item net price" fr="Prix net"/>
+    <zv:l k="EffectiveNetProductTradePrice" de="Effektiver Nettopreis" en="Effective net price" fr="Prix net effectif"/>
+    <zv:l k="EffectiveNetProductTradePrice/ChargeAmount" de="Effektiver Nettopreis" en="Item effective net price" fr="Prix net effectif"/>
+    <zv:l k="ProductTradePrice/TypeCode" de="Preisart" en="Price type" fr="Type de prix"/>
     <zv:l k="BasisQuantity" de="Basismenge" en="Base quantity" fr="Quantité de base"/>
     <zv:l k="ProductTradePrice/BasisQuantity" de="Preisbasismenge" en="Item price base quantity" fr="Quantité de base du prix"/>
     <zv:l k="AppliedTradeAllowanceCharge" de="Preisnachlass oder -zuschlag" en="Price allowance or charge" fr="Remise ou majoration sur prix"/>
@@ -2209,6 +2234,8 @@
     <zv:l k="CalculatedAmount" de="Steuerbetrag" en="Tax amount" fr="Montant de la taxe"/>
     <zv:l k="TradeTax/TypeCode" de="Steuerart" en="Tax type" fr="Type de taxe"/>
     <zv:l k="TradeTax/BasisAmount" de="Bemessungsgrundlage" en="Taxable amount" fr="Base d'imposition"/>
+    <zv:l k="TradeTax/GrandTotalAmount" de="Betrag inkl. USt." en="Amount incl. VAT" fr="Montant TTC"/>
+    <zv:l k="ApplicableTradeTax/GrandTotalAmount" de="Bemessungsgrundlage inkl. USt." en="Taxable amount incl. VAT" fr="Base d'imposition TTC"/>
     <zv:l k="ExemptionReason" de="Befreiungsgrund" en="Exemption reason" fr="Motif d'exonération"/>
     <zv:l k="ExemptionReasonCode" de="Befreiungsgrund (Code)" en="Exemption reason code" fr="Code du motif d'exonération"/>
     <zv:l k="CategoryCode" de="Umsatzsteuerkategorie" en="VAT category" fr="Catégorie de TVA"/>
@@ -3884,7 +3911,543 @@
     <zv:c l="5305" k="O" de="Nicht steuerbar" en="Service outside scope of tax" fr="Hors du champ d'application de la TVA"/>
     <zv:c l="5305" k="S" de="Normalsatz" en="Standard rate" fr="Taux normal"/>
     <zv:c l="5305" k="Z" de="Nullsatz" en="Zero rated goods" fr="Taux zéro"/>
+    <zv:c l="5387" k="AAK" de="Neuer Preis" en="New price" fr="Nouveau prix"/>
+    <zv:c l="5387" k="AAL" de="Alter Preis" en="Old price" fr="Ancien prix"/>
+    <zv:c l="6313" k="1" en="Discrete quantity"/>
+    <zv:c l="6313" k="10" en="Judgements registered"/>
+    <zv:c l="6313" k="100" en="Chargeable weight"/>
+    <zv:c l="6313" k="101" en="Chargeable gross weight"/>
+    <zv:c l="6313" k="102" en="Chargeable tare weight"/>
+    <zv:c l="6313" k="103" en="Chargeable number of axles"/>
+    <zv:c l="6313" k="104" en="Chargeable number of containers"/>
+    <zv:c l="6313" k="105" en="Chargeable number of rail wagons"/>
+    <zv:c l="6313" k="106" en="Chargeable number of packages"/>
+    <zv:c l="6313" k="107" en="Chargeable number of units"/>
+    <zv:c l="6313" k="108" en="Chargeable period"/>
+    <zv:c l="6313" k="109" en="Chargeable volume"/>
+    <zv:c l="6313" k="11" en="Split quantity"/>
+    <zv:c l="6313" k="110" en="Chargeable cubic measurements"/>
+    <zv:c l="6313" k="111" en="Chargeable surface"/>
+    <zv:c l="6313" k="112" en="Chargeable length"/>
+    <zv:c l="6313" k="113" en="Quantity to be delivered"/>
+    <zv:c l="6313" k="114" en="Number of passengers"/>
+    <zv:c l="6313" k="115" en="Number of crew"/>
+    <zv:c l="6313" k="116" en="Number of transport documents"/>
+    <zv:c l="6313" k="117" en="Quantity landed"/>
+    <zv:c l="6313" k="118" en="Quantity manifested"/>
+    <zv:c l="6313" k="119" en="Short shipped"/>
+    <zv:c l="6313" k="12" en="Despatch quantity"/>
+    <zv:c l="6313" k="120" en="Split shipment"/>
+    <zv:c l="6313" k="121" en="Over shipped"/>
+    <zv:c l="6313" k="122" en="Short-landed goods"/>
+    <zv:c l="6313" k="123" en="Surplus goods"/>
+    <zv:c l="6313" k="124" en="Damaged goods"/>
+    <zv:c l="6313" k="125" en="Pilferage goods"/>
+    <zv:c l="6313" k="126" en="Lost goods"/>
+    <zv:c l="6313" k="127" en="Report difference"/>
+    <zv:c l="6313" k="128" en="Quantity loaded"/>
+    <zv:c l="6313" k="129" en="Units per unit price"/>
+    <zv:c l="6313" k="13" en="Liens registered"/>
+    <zv:c l="6313" k="130" en="Allowance"/>
+    <zv:c l="6313" k="131" en="Delivery quantity"/>
+    <zv:c l="6313" k="132" en="Cumulative quantity, preceding period, planned"/>
+    <zv:c l="6313" k="133" en="Cumulative quantity, preceding period, reached"/>
+    <zv:c l="6313" k="134" en="Cumulative quantity, actual planned"/>
+    <zv:c l="6313" k="135" en="Period quantity, planned"/>
+    <zv:c l="6313" k="136" en="Period quantity, reached"/>
+    <zv:c l="6313" k="137" en="Cumulative quantity, preceding period, estimated"/>
+    <zv:c l="6313" k="138" en="Cumulative quantity, actual estimated"/>
+    <zv:c l="6313" k="139" en="Cumulative quantity, preceding period, measured"/>
+    <zv:c l="6313" k="14" en="Livestock"/>
+    <zv:c l="6313" k="140" en="Cumulative quantity, actual measured"/>
+    <zv:c l="6313" k="141" en="Period quantity, measured"/>
+    <zv:c l="6313" k="142" en="Total quantity, planned"/>
+    <zv:c l="6313" k="143" en="Quantity, remaining"/>
+    <zv:c l="6313" k="144" en="Tolerance"/>
+    <zv:c l="6313" k="145" en="Actual stock"/>
+    <zv:c l="6313" k="146" en="Model or target stock"/>
+    <zv:c l="6313" k="147" en="Direct shipment quantity"/>
+    <zv:c l="6313" k="148" en="Amortization total quantity"/>
+    <zv:c l="6313" k="149" en="Amortization order quantity"/>
+    <zv:c l="6313" k="15" en="Insufficient funds returned cheques"/>
+    <zv:c l="6313" k="150" en="Amortization cumulated quantity"/>
+    <zv:c l="6313" k="151" en="Quantity advised"/>
+    <zv:c l="6313" k="152" en="Consignment stock"/>
+    <zv:c l="6313" k="153" en="Statistical sales quantity"/>
+    <zv:c l="6313" k="154" en="Sales quantity planned"/>
+    <zv:c l="6313" k="155" en="Replenishment quantity"/>
+    <zv:c l="6313" k="156" en="Inventory movement quantity"/>
+    <zv:c l="6313" k="157" en="Opening stock balance quantity"/>
+    <zv:c l="6313" k="158" en="Closing stock balance quantity"/>
+    <zv:c l="6313" k="159" en="Number of stops"/>
+    <zv:c l="6313" k="16" en="Stolen cheques"/>
+    <zv:c l="6313" k="160" en="Minimum production batch"/>
+    <zv:c l="6313" k="161" en="Dimensional sample quantity"/>
+    <zv:c l="6313" k="162" en="Functional sample quantity"/>
+    <zv:c l="6313" k="163" en="Pre-production quantity"/>
+    <zv:c l="6313" k="164" en="Delivery batch"/>
+    <zv:c l="6313" k="165" en="Delivery batch multiple"/>
+    <zv:c l="6313" k="166" en="All time buy"/>
+    <zv:c l="6313" k="167" en="Total delivery quantity"/>
+    <zv:c l="6313" k="168" en="Single delivery quantity"/>
+    <zv:c l="6313" k="169" en="Supplied quantity"/>
+    <zv:c l="6313" k="17" en="Quantity on hand"/>
+    <zv:c l="6313" k="170" en="Allocated quantity"/>
+    <zv:c l="6313" k="171" en="Maximum stackability"/>
+    <zv:c l="6313" k="172" en="Amortisation quantity"/>
+    <zv:c l="6313" k="173" en="Previously amortised quantity"/>
+    <zv:c l="6313" k="174" en="Total amortisation quantity"/>
+    <zv:c l="6313" k="175" en="Number of moulds"/>
+    <zv:c l="6313" k="176" en="Concurrent item output of tooling"/>
+    <zv:c l="6313" k="177" en="Periodic capacity of tooling"/>
+    <zv:c l="6313" k="178" en="Lifetime capacity of tooling"/>
+    <zv:c l="6313" k="179" en="Number of deliveries per despatch period"/>
+    <zv:c l="6313" k="18" en="Previous quantity"/>
+    <zv:c l="6313" k="180" en="Provided quantity"/>
+    <zv:c l="6313" k="181" en="Maximum production batch"/>
+    <zv:c l="6313" k="182" en="Cancelled quantity"/>
+    <zv:c l="6313" k="183" en="No delivery requirement in this instruction"/>
+    <zv:c l="6313" k="184" en="Quantity of material in ordered time"/>
+    <zv:c l="6313" k="185" en="Rejected quantity"/>
+    <zv:c l="6313" k="186" en="Cumulative quantity scheduled up to accumulation start date"/>
+    <zv:c l="6313" k="187" en="Quantity scheduled"/>
+    <zv:c l="6313" k="188" en="Number of identical handling units"/>
+    <zv:c l="6313" k="189" en="Number of packages in handling unit"/>
+    <zv:c l="6313" k="19" en="Paid-in security shares"/>
+    <zv:c l="6313" k="190" en="Despatch note quantity"/>
+    <zv:c l="6313" k="191" en="Adjustment to inventory quantity"/>
+    <zv:c l="6313" k="192" en="Free goods quantity"/>
+    <zv:c l="6313" k="193" en="Free quantity included"/>
+    <zv:c l="6313" k="194" en="Received and accepted"/>
+    <zv:c l="6313" k="195" en="Received, not accepted, to be returned"/>
+    <zv:c l="6313" k="196" en="Received, not accepted, to be destroyed"/>
+    <zv:c l="6313" k="197" en="Reordering level"/>
+    <zv:c l="6313" k="199" en="Inventory withdrawal quantity"/>
+    <zv:c l="6313" k="2" en="Charge"/>
+    <zv:c l="6313" k="20" en="Unusable quantity"/>
+    <zv:c l="6313" k="200" en="Free quantity not included"/>
+    <zv:c l="6313" k="201" en="Recommended overhaul and repair quantity"/>
+    <zv:c l="6313" k="202" en="Quantity per next higher assembly"/>
+    <zv:c l="6313" k="203" en="Quantity per unit of issue"/>
+    <zv:c l="6313" k="204" en="Cumulative scrap quantity"/>
+    <zv:c l="6313" k="205" en="Publication turn size"/>
+    <zv:c l="6313" k="206" en="Recommended maintenance quantity"/>
+    <zv:c l="6313" k="207" en="Labour hours"/>
+    <zv:c l="6313" k="208" en="Quantity requirement for maintenance and repair of equipment"/>
+    <zv:c l="6313" k="209" en="Additional replenishment demand quantity"/>
+    <zv:c l="6313" k="21" en="Ordered quantity"/>
+    <zv:c l="6313" k="210" en="Returned by consumer quantity"/>
+    <zv:c l="6313" k="211" en="Replenishment override quantity"/>
+    <zv:c l="6313" k="212" en="Quantity sold, net"/>
+    <zv:c l="6313" k="213" en="Transferred out quantity"/>
+    <zv:c l="6313" k="214" en="Transferred in quantity"/>
+    <zv:c l="6313" k="215" en="Unsaleable quantity"/>
+    <zv:c l="6313" k="216" en="Consumer reserved quantity"/>
+    <zv:c l="6313" k="217" en="Out of inventory quantity"/>
+    <zv:c l="6313" k="218" en="Quantity returned, defective or damaged"/>
+    <zv:c l="6313" k="219" en="Taxable quantity"/>
+    <zv:c l="6313" k="22" en="Quantity at 100%"/>
+    <zv:c l="6313" k="220" en="Meter reading"/>
+    <zv:c l="6313" k="221" en="Maximum requestable quantity"/>
+    <zv:c l="6313" k="222" en="Minimum requestable quantity"/>
+    <zv:c l="6313" k="223" en="Daily average quantity"/>
+    <zv:c l="6313" k="224" en="Budgeted hours"/>
+    <zv:c l="6313" k="225" en="Actual hours"/>
+    <zv:c l="6313" k="226" en="Earned value hours"/>
+    <zv:c l="6313" k="227" en="Estimated hours"/>
+    <zv:c l="6313" k="228" en="Level resource task quantity"/>
+    <zv:c l="6313" k="229" en="Available resource task quantity"/>
+    <zv:c l="6313" k="23" en="Active ingredient"/>
+    <zv:c l="6313" k="230" en="Work time units"/>
+    <zv:c l="6313" k="231" en="Daily work shifts"/>
+    <zv:c l="6313" k="232" en="Work time units per shift"/>
+    <zv:c l="6313" k="233" en="Work calendar units"/>
+    <zv:c l="6313" k="234" en="Elapsed duration"/>
+    <zv:c l="6313" k="235" en="Remaining duration"/>
+    <zv:c l="6313" k="236" en="Original duration"/>
+    <zv:c l="6313" k="237" en="Current duration"/>
+    <zv:c l="6313" k="238" en="Total float time"/>
+    <zv:c l="6313" k="239" en="Free float time"/>
+    <zv:c l="6313" k="24" en="Inventory quantity at supplier's not subject to inspection by customer"/>
+    <zv:c l="6313" k="240" en="Lag time"/>
+    <zv:c l="6313" k="241" en="Lead time"/>
+    <zv:c l="6313" k="242" en="Number of months"/>
+    <zv:c l="6313" k="243" en="Reserved quantity customer direct delivery sales"/>
+    <zv:c l="6313" k="244" en="Reserved quantity retail sales"/>
+    <zv:c l="6313" k="245" en="Consolidated discount inventory"/>
+    <zv:c l="6313" k="246" en="Returns replacement quantity"/>
+    <zv:c l="6313" k="247" en="Additional promotion sales forecast quantity"/>
+    <zv:c l="6313" k="248" en="Reserved quantity"/>
+    <zv:c l="6313" k="249" en="Quantity displayed not available for sale"/>
+    <zv:c l="6313" k="25" en="Retail sales"/>
+    <zv:c l="6313" k="250" en="Inventory discrepancy"/>
+    <zv:c l="6313" k="251" en="Incremental order quantity"/>
+    <zv:c l="6313" k="252" en="Quantity requiring manipulation before despatch"/>
+    <zv:c l="6313" k="253" en="Quantity in quarantine"/>
+    <zv:c l="6313" k="254" en="Quantity withheld by owner of goods"/>
+    <zv:c l="6313" k="255" en="Quantity not available for despatch"/>
+    <zv:c l="6313" k="256" en="Quantity awaiting delivery"/>
+    <zv:c l="6313" k="257" en="Quantity in physical inventory"/>
+    <zv:c l="6313" k="258" en="Quantity held by logistic service provider"/>
+    <zv:c l="6313" k="259" en="Optimal quantity"/>
+    <zv:c l="6313" k="26" en="Promotion quantity"/>
+    <zv:c l="6313" k="260" en="Delivery quantity balance"/>
+    <zv:c l="6313" k="261" en="Cumulative quantity shipped"/>
+    <zv:c l="6313" k="262" en="Quantity suspended"/>
+    <zv:c l="6313" k="263" en="Control quantity"/>
+    <zv:c l="6313" k="264" en="Equipment quantity"/>
+    <zv:c l="6313" k="265" en="Factor"/>
+    <zv:c l="6313" k="266" en="Unsold quantity held by wholesaler"/>
+    <zv:c l="6313" k="267" en="Quantity held by delivery vehicle"/>
+    <zv:c l="6313" k="268" en="Quantity held by retail outlet"/>
+    <zv:c l="6313" k="269" en="Rejected return quantity"/>
+    <zv:c l="6313" k="27" en="On hold for shipment"/>
+    <zv:c l="6313" k="270" en="Accounts"/>
+    <zv:c l="6313" k="271" en="Accounts placed for collection"/>
+    <zv:c l="6313" k="272" en="Activity codes"/>
+    <zv:c l="6313" k="273" en="Agents"/>
+    <zv:c l="6313" k="274" en="Airline attendants"/>
+    <zv:c l="6313" k="275" en="Authorised shares"/>
+    <zv:c l="6313" k="276" en="Employee average"/>
+    <zv:c l="6313" k="277" en="Branch locations"/>
+    <zv:c l="6313" k="278" en="Capital changes"/>
+    <zv:c l="6313" k="279" en="Clerks"/>
+    <zv:c l="6313" k="28" en="Military sales quantity"/>
+    <zv:c l="6313" k="280" en="Companies in same activity"/>
+    <zv:c l="6313" k="281" en="Companies included in consolidated financial statement"/>
+    <zv:c l="6313" k="282" en="Cooperative shares"/>
+    <zv:c l="6313" k="283" en="Creditors"/>
+    <zv:c l="6313" k="284" en="Departments"/>
+    <zv:c l="6313" k="285" en="Design employees"/>
+    <zv:c l="6313" k="286" en="Physicians"/>
+    <zv:c l="6313" k="287" en="Domestic affiliated companies"/>
+    <zv:c l="6313" k="288" en="Drivers"/>
+    <zv:c l="6313" k="289" en="Employed at location"/>
+    <zv:c l="6313" k="29" en="On premises sales"/>
+    <zv:c l="6313" k="290" en="Employed by this company"/>
+    <zv:c l="6313" k="291" en="Total employees"/>
+    <zv:c l="6313" k="292" en="Employees shared"/>
+    <zv:c l="6313" k="293" en="Engineers"/>
+    <zv:c l="6313" k="294" en="Estimated accounts"/>
+    <zv:c l="6313" k="295" en="Estimated employees at location"/>
+    <zv:c l="6313" k="296" en="Estimated total employees"/>
+    <zv:c l="6313" k="297" en="Executives"/>
+    <zv:c l="6313" k="298" en="Agricultural workers"/>
+    <zv:c l="6313" k="299" en="Financial institutions"/>
+    <zv:c l="6313" k="3" en="Cumulative quantity"/>
+    <zv:c l="6313" k="30" en="Off premises sales"/>
+    <zv:c l="6313" k="300" en="Floors occupied"/>
+    <zv:c l="6313" k="301" en="Foreign related entities"/>
+    <zv:c l="6313" k="302" en="Group employees"/>
+    <zv:c l="6313" k="303" en="Indirect employees"/>
+    <zv:c l="6313" k="304" en="Installers"/>
+    <zv:c l="6313" k="305" en="Invoices"/>
+    <zv:c l="6313" k="306" en="Issued shares"/>
+    <zv:c l="6313" k="307" en="Labourers"/>
+    <zv:c l="6313" k="308" en="Manufactured units"/>
+    <zv:c l="6313" k="309" en="Maximum number of employees"/>
+    <zv:c l="6313" k="31" en="Estimated annual volume"/>
+    <zv:c l="6313" k="310" en="Maximum number of employees at location"/>
+    <zv:c l="6313" k="311" en="Members in group"/>
+    <zv:c l="6313" k="312" en="Minimum number of employees at location"/>
+    <zv:c l="6313" k="313" en="Minimum number of employees"/>
+    <zv:c l="6313" k="314" en="Non-union employees"/>
+    <zv:c l="6313" k="315" en="Floors"/>
+    <zv:c l="6313" k="316" en="Nurses"/>
+    <zv:c l="6313" k="317" en="Office workers"/>
+    <zv:c l="6313" k="318" en="Other employees"/>
+    <zv:c l="6313" k="319" en="Part time employees"/>
+    <zv:c l="6313" k="32" en="Minimum delivery batch"/>
+    <zv:c l="6313" k="320" en="Accounts payable average overdue days"/>
+    <zv:c l="6313" k="321" en="Pilots"/>
+    <zv:c l="6313" k="322" en="Plant workers"/>
+    <zv:c l="6313" k="323" en="Previous number of accounts"/>
+    <zv:c l="6313" k="324" en="Previous number of branch locations"/>
+    <zv:c l="6313" k="325" en="Principals included as employees"/>
+    <zv:c l="6313" k="326" en="Protested bills"/>
+    <zv:c l="6313" k="327" en="Registered brands distributed"/>
+    <zv:c l="6313" k="328" en="Registered brands manufactured"/>
+    <zv:c l="6313" k="329" en="Related business entities"/>
+    <zv:c l="6313" k="33" en="Maximum delivery batch"/>
+    <zv:c l="6313" k="330" en="Relatives employed"/>
+    <zv:c l="6313" k="331" en="Rooms"/>
+    <zv:c l="6313" k="332" en="Salespersons"/>
+    <zv:c l="6313" k="333" en="Seats"/>
+    <zv:c l="6313" k="334" en="Shareholders"/>
+    <zv:c l="6313" k="335" en="Shares of common stock"/>
+    <zv:c l="6313" k="336" en="Shares of preferred stock"/>
+    <zv:c l="6313" k="337" en="Silent partners"/>
+    <zv:c l="6313" k="338" en="Subcontractors"/>
+    <zv:c l="6313" k="339" en="Subsidiaries"/>
+    <zv:c l="6313" k="34" en="Pipes"/>
+    <zv:c l="6313" k="340" en="Law suits"/>
+    <zv:c l="6313" k="341" en="Suppliers"/>
+    <zv:c l="6313" k="342" en="Teachers"/>
+    <zv:c l="6313" k="343" en="Technicians"/>
+    <zv:c l="6313" k="344" en="Trainees"/>
+    <zv:c l="6313" k="345" en="Union employees"/>
+    <zv:c l="6313" k="346" en="Number of units"/>
+    <zv:c l="6313" k="347" en="Warehouse employees"/>
+    <zv:c l="6313" k="348" en="Shareholders holding remainder of shares"/>
+    <zv:c l="6313" k="349" en="Payment orders filed"/>
+    <zv:c l="6313" k="35" en="Price break from"/>
+    <zv:c l="6313" k="350" en="Uncovered cheques"/>
+    <zv:c l="6313" k="351" en="Auctions"/>
+    <zv:c l="6313" k="352" en="Units produced"/>
+    <zv:c l="6313" k="353" en="Added employees"/>
+    <zv:c l="6313" k="354" en="Number of added locations"/>
+    <zv:c l="6313" k="355" en="Total number of foreign subsidiaries not included in financial statement"/>
+    <zv:c l="6313" k="356" en="Number of closed locations"/>
+    <zv:c l="6313" k="357" en="Counter clerks"/>
+    <zv:c l="6313" k="358" en="Payment experiences in the last 3 months"/>
+    <zv:c l="6313" k="359" en="Payment experiences in the last 12 months"/>
+    <zv:c l="6313" k="36" en="Price break to"/>
+    <zv:c l="6313" k="360" en="Total number of subsidiaries not included in the financial statement"/>
+    <zv:c l="6313" k="361" en="Paid-in common shares"/>
+    <zv:c l="6313" k="362" en="Total number of domestic subsidiaries not included in financial statement"/>
+    <zv:c l="6313" k="363" en="Total number of foreign subsidiaries included in financial statement"/>
+    <zv:c l="6313" k="364" en="Total number of domestic subsidiaries included in financial statement"/>
+    <zv:c l="6313" k="365" en="Total transactions"/>
+    <zv:c l="6313" k="366" en="Paid-in preferred shares"/>
+    <zv:c l="6313" k="367" en="Employees"/>
+    <zv:c l="6313" k="368" en="Active ingredient dose per unit, dispensed"/>
+    <zv:c l="6313" k="369" en="Budget"/>
+    <zv:c l="6313" k="37" en="Poultry"/>
+    <zv:c l="6313" k="370" en="Budget, cumulative to date"/>
+    <zv:c l="6313" k="371" en="Actual units"/>
+    <zv:c l="6313" k="372" en="Actual units, cumulative to date"/>
+    <zv:c l="6313" k="373" en="Earned value"/>
+    <zv:c l="6313" k="374" en="Earned value, cumulative to date"/>
+    <zv:c l="6313" k="375" en="At completion quantity, estimated"/>
+    <zv:c l="6313" k="376" en="To complete quantity, estimated"/>
+    <zv:c l="6313" k="377" en="Adjusted units"/>
+    <zv:c l="6313" k="378" en="Number of limited partnership shares"/>
+    <zv:c l="6313" k="379" en="National business failure incidences"/>
+    <zv:c l="6313" k="38" en="Secured charges registered"/>
+    <zv:c l="6313" k="380" en="Industry business failure incidences"/>
+    <zv:c l="6313" k="381" en="Business class failure incidences"/>
+    <zv:c l="6313" k="382" en="Mechanics"/>
+    <zv:c l="6313" k="383" en="Messengers"/>
+    <zv:c l="6313" k="384" en="Primary managers"/>
+    <zv:c l="6313" k="385" en="Secretaries"/>
+    <zv:c l="6313" k="386" en="Detrimental legal filings"/>
+    <zv:c l="6313" k="387" en="Branch office locations, estimated"/>
+    <zv:c l="6313" k="388" en="Previous number of employees"/>
+    <zv:c l="6313" k="389" en="Asset seizers"/>
+    <zv:c l="6313" k="39" en="Total properties owned"/>
+    <zv:c l="6313" k="390" en="Out-turned quantity"/>
+    <zv:c l="6313" k="391" en="Material on-board quantity, prior to loading"/>
+    <zv:c l="6313" k="392" en="Supplier estimated previous meter reading"/>
+    <zv:c l="6313" k="393" en="Supplier estimated latest meter reading"/>
+    <zv:c l="6313" k="394" en="Customer estimated previous meter reading"/>
+    <zv:c l="6313" k="395" en="Customer estimated latest meter reading"/>
+    <zv:c l="6313" k="396" en="Supplier previous meter reading"/>
+    <zv:c l="6313" k="397" en="Supplier latest meter reading"/>
+    <zv:c l="6313" k="398" en="Maximum number of purchase orders allowed"/>
+    <zv:c l="6313" k="399" en="File size before compression"/>
+    <zv:c l="6313" k="4" en="Interest for overdrawn account"/>
+    <zv:c l="6313" k="40" en="Normal delivery"/>
+    <zv:c l="6313" k="400" en="File size after compression"/>
+    <zv:c l="6313" k="401" en="Securities shares"/>
+    <zv:c l="6313" k="402" en="Patients"/>
+    <zv:c l="6313" k="403" en="Completed projects"/>
+    <zv:c l="6313" k="404" en="Promoters"/>
+    <zv:c l="6313" k="405" en="Administrators"/>
+    <zv:c l="6313" k="406" en="Supervisors"/>
+    <zv:c l="6313" k="407" en="Professionals"/>
+    <zv:c l="6313" k="408" en="Debt collectors"/>
+    <zv:c l="6313" k="409" en="Inspectors"/>
+    <zv:c l="6313" k="41" en="Sales quantity not included in the replenishment calculation"/>
+    <zv:c l="6313" k="410" en="Operators"/>
+    <zv:c l="6313" k="411" en="Trainers"/>
+    <zv:c l="6313" k="412" en="Active accounts"/>
+    <zv:c l="6313" k="413" en="Trademarks used"/>
+    <zv:c l="6313" k="414" en="Machines"/>
+    <zv:c l="6313" k="415" en="Fuel pumps"/>
+    <zv:c l="6313" k="416" en="Tables available"/>
+    <zv:c l="6313" k="417" en="Directors"/>
+    <zv:c l="6313" k="418" en="Freelance debt collectors"/>
+    <zv:c l="6313" k="419" en="Freelance salespersons"/>
+    <zv:c l="6313" k="42" en="Maximum supply quantity, supplier endorsed"/>
+    <zv:c l="6313" k="420" en="Travelling employees"/>
+    <zv:c l="6313" k="421" en="Foremen"/>
+    <zv:c l="6313" k="422" en="Production workers"/>
+    <zv:c l="6313" k="423" en="Employees not including owners"/>
+    <zv:c l="6313" k="424" en="Beds"/>
+    <zv:c l="6313" k="425" en="Resting quantity"/>
+    <zv:c l="6313" k="426" en="Production requirements"/>
+    <zv:c l="6313" k="427" en="Corrected quantity"/>
+    <zv:c l="6313" k="428" en="Operating divisions"/>
+    <zv:c l="6313" k="429" en="Quantitative incentive scheme base"/>
+    <zv:c l="6313" k="43" en="Buyer"/>
+    <zv:c l="6313" k="430" en="Petitions filed"/>
+    <zv:c l="6313" k="431" en="Bankruptcy petitions filed"/>
+    <zv:c l="6313" k="432" en="Projects in process"/>
+    <zv:c l="6313" k="433" en="Changes in capital structure"/>
+    <zv:c l="6313" k="434" en="Detrimental legal filings against directors"/>
+    <zv:c l="6313" k="435" en="Number of failed businesses of directors"/>
+    <zv:c l="6313" k="436" en="Professor"/>
+    <zv:c l="6313" k="437" en="Seller"/>
+    <zv:c l="6313" k="438" en="Skilled worker"/>
+    <zv:c l="6313" k="439" en="Trademark represented"/>
+    <zv:c l="6313" k="44" en="Debenture bond"/>
+    <zv:c l="6313" k="440" en="Number of quantitative incentive scheme units"/>
+    <zv:c l="6313" k="441" en="Quantity in manufacturing process"/>
+    <zv:c l="6313" k="442" en="Number of units in the width of a layer"/>
+    <zv:c l="6313" k="443" en="Number of units in the depth of a layer"/>
+    <zv:c l="6313" k="444" en="Return to warehouse"/>
+    <zv:c l="6313" k="445" en="Return to the manufacturer"/>
+    <zv:c l="6313" k="446" en="Delta quantity"/>
+    <zv:c l="6313" k="447" en="Quantity moved between outlets"/>
+    <zv:c l="6313" k="448" en="Pre-paid invoice annual consumption, estimated"/>
+    <zv:c l="6313" k="449" en="Total quoted quantity"/>
+    <zv:c l="6313" k="45" en="Debentures filed against directors"/>
+    <zv:c l="6313" k="450" en="Requests pertaining to entity in last 12 months"/>
+    <zv:c l="6313" k="451" en="Total inquiry matches"/>
+    <zv:c l="6313" k="452" en="En route to warehouse quantity"/>
+    <zv:c l="6313" k="453" en="En route from warehouse quantity"/>
+    <zv:c l="6313" k="454" en="Quantity ordered but not yet allocated from stock"/>
+    <zv:c l="6313" k="455" en="Not yet ordered quantity"/>
+    <zv:c l="6313" k="456" en="Net reserve power"/>
+    <zv:c l="6313" k="457" en="Maximum number of units per shelf"/>
+    <zv:c l="6313" k="458" en="Stowaway"/>
+    <zv:c l="6313" k="459" en="Tug"/>
+    <zv:c l="6313" k="46" en="Pieces delivered"/>
+    <zv:c l="6313" k="460" en="Maximum quantity capability of the package"/>
+    <zv:c l="6313" k="461" en="Calculated"/>
+    <zv:c l="6313" k="462" en="Monthly volume, estimated"/>
+    <zv:c l="6313" k="463" en="Total number of persons"/>
+    <zv:c l="6313" k="464" en="Tariff Quantity"/>
+    <zv:c l="6313" k="465" en="Deducted tariff quantity"/>
+    <zv:c l="6313" k="466" en="Advised but not arrived"/>
+    <zv:c l="6313" k="467" en="Received but not available"/>
+    <zv:c l="6313" k="468" en="Goods blocked for transshipment process"/>
+    <zv:c l="6313" k="469" en="Goods blocked for cross docking process"/>
+    <zv:c l="6313" k="47" en="Invoiced quantity"/>
+    <zv:c l="6313" k="470" en="Chargeable number of trailers"/>
+    <zv:c l="6313" k="471" en="Number of packages for a set"/>
+    <zv:c l="6313" k="472" en="Number of items in a set"/>
+    <zv:c l="6313" k="473" en="Order sizing factor"/>
+    <zv:c l="6313" k="474" en="Number of different next lower level trade items"/>
+    <zv:c l="6313" k="475" en="Agreed maximum buying quantity"/>
+    <zv:c l="6313" k="476" en="Agreed minimum buying quantity"/>
+    <zv:c l="6313" k="477" en="Free quantity of next lower level trade item"/>
+    <zv:c l="6313" k="478" en="Marine Diesel Oil bunkers on board, on arrival"/>
+    <zv:c l="6313" k="479" en="Marine Diesel Oil bunkers, loaded"/>
+    <zv:c l="6313" k="48" en="Received quantity"/>
+    <zv:c l="6313" k="480" en="Intermediate Fuel Oil bunkers on board, on arrival"/>
+    <zv:c l="6313" k="481" en="Intermediate Fuel Oil bunkers, loaded"/>
+    <zv:c l="6313" k="482" en="Bunker C bunkers on board, on arrival"/>
+    <zv:c l="6313" k="483" en="Bunker C bunkers, loaded"/>
+    <zv:c l="6313" k="484" en="Number of individual units within the smallest packaging unit"/>
+    <zv:c l="6313" k="485" en="Percentage of constituent element"/>
+    <zv:c l="6313" k="486" en="Quantity to be decremented (LPCO)"/>
+    <zv:c l="6313" k="487" en="Regulated commodity count"/>
+    <zv:c l="6313" k="488" en="Number of passengers, embarking"/>
+    <zv:c l="6313" k="489" en="Number of passengers, disembarking"/>
+    <zv:c l="6313" k="49" en="Chargeable distance"/>
+    <zv:c l="6313" k="490" en="Constituent element or component quantity"/>
+    <zv:c l="6313" k="491" en="Number of containers discharged for restow"/>
+    <zv:c l="6313" k="492" en="Number of containers loaded for restow"/>
+    <zv:c l="6313" k="493" en="Number of hatch cover moves"/>
+    <zv:c l="6313" k="494" en="Total number of equipment moves, load and discharge"/>
+    <zv:c l="6313" k="495" en="Number of container moves, load and discharge"/>
+    <zv:c l="6313" k="496" en="Number of containers to be shifted"/>
+    <zv:c l="6313" k="497" en="Number of Ro/Ro container moves, load and discharge"/>
+    <zv:c l="6313" k="498" en="Number of Ro/Ro units, load and discharge"/>
+    <zv:c l="6313" k="499" en="Number of breakbulk cargo items, load and discharge"/>
+    <zv:c l="6313" k="5" en="Active ingredient dose per unit"/>
+    <zv:c l="6313" k="50" en="Disposition undetermined quantity"/>
+    <zv:c l="6313" k="500" en="Number of moves of stacking frames, load and discharge"/>
+    <zv:c l="6313" k="501" en="Quantity, credited"/>
+    <zv:c l="6313" k="502" en="Quantity, debited"/>
+    <zv:c l="6313" k="503" en="Quantity to be checked"/>
+    <zv:c l="6313" k="504" en="Number of wash loads"/>
+    <zv:c l="6313" k="505" en="Goods in transit not responsibility of party reporting"/>
+    <zv:c l="6313" k="506" en="Goods in transit responsibility of party reporting"/>
+    <zv:c l="6313" k="507" en="Free quantity basis"/>
+    <zv:c l="6313" k="508" en="Forecast quantity"/>
+    <zv:c l="6313" k="509" en="Sales forecast quantity"/>
+    <zv:c l="6313" k="51" en="Inventory category transfer"/>
+    <zv:c l="6313" k="510" en="Minimum invoicing quantity"/>
+    <zv:c l="6313" k="511" en="Quantity tested"/>
+    <zv:c l="6313" k="512" en="Must buy product quantity in multi-buy promotion"/>
+    <zv:c l="6313" k="513" en="Number of units in higher packaging or configuration level"/>
+    <zv:c l="6313" k="514" en="Quantity blocked by owner of goods"/>
+    <zv:c l="6313" k="515" en="Available for despatch"/>
+    <zv:c l="6313" k="516" en="Rate of conversion"/>
+    <zv:c l="6313" k="517" en="Maximum number of deliveries"/>
+    <zv:c l="6313" k="518" en="Quantity prepared for despatch"/>
+    <zv:c l="6313" k="519" en="Average number of units in lower packaging or configuration level"/>
+    <zv:c l="6313" k="52" en="Quantity per pack"/>
+    <zv:c l="6313" k="520" en="Optional quantity"/>
+    <zv:c l="6313" k="521" en="Quantity in customs bond"/>
+    <zv:c l="6313" k="522" en="Quantity settling"/>
+    <zv:c l="6313" k="523" en="Produced quantity"/>
+    <zv:c l="6313" k="524" en="Extraordinary sale"/>
+    <zv:c l="6313" k="525" en="Reserved quantity, provisional"/>
+    <zv:c l="6313" k="526" en="Consignment stock, available on ordering"/>
+    <zv:c l="6313" k="527" en="Consignment stock, available on agreement"/>
+    <zv:c l="6313" k="528" en="Consignment stock, available at due date"/>
+    <zv:c l="6313" k="529" en="Total number of loading and discharge lashing equipment moves"/>
+    <zv:c l="6313" k="53" en="Minimum order quantity"/>
+    <zv:c l="6313" k="530" en="Requested promotion quantity out of stock"/>
+    <zv:c l="6313" k="531" en="Ordered promotion quantity awaiting despatch"/>
+    <zv:c l="6313" k="532" en="Unprocessed confirmed sales order quantity"/>
+    <zv:c l="6313" k="533" en="Unprocessed confirmed sales order promotional quantity"/>
+    <zv:c l="6313" k="534" en="Collection requested"/>
+    <zv:c l="6313" k="54" en="Maximum order quantity"/>
+    <zv:c l="6313" k="55" en="Total sales"/>
+    <zv:c l="6313" k="56" en="Wholesaler to wholesaler sales"/>
+    <zv:c l="6313" k="57" en="In transit quantity"/>
+    <zv:c l="6313" k="58" en="Quantity withdrawn"/>
+    <zv:c l="6313" k="59" en="Numbers of consumer units in the traded unit"/>
+    <zv:c l="6313" k="6" en="Auditor"/>
+    <zv:c l="6313" k="60" en="Current inventory quantity available for shipment"/>
+    <zv:c l="6313" k="61" en="Return quantity"/>
+    <zv:c l="6313" k="62" en="Sorted quantity"/>
+    <zv:c l="6313" k="63" en="Sorted quantity rejected"/>
+    <zv:c l="6313" k="64" en="Scrap quantity"/>
+    <zv:c l="6313" k="65" en="Destroyed quantity"/>
+    <zv:c l="6313" k="66" en="Committed quantity"/>
+    <zv:c l="6313" k="67" en="Estimated reading quantity"/>
+    <zv:c l="6313" k="68" en="End quantity"/>
+    <zv:c l="6313" k="69" en="Start quantity"/>
+    <zv:c l="6313" k="7" en="Branch locations, leased"/>
+    <zv:c l="6313" k="70" en="Cumulative quantity received"/>
+    <zv:c l="6313" k="71" en="Cumulative quantity ordered"/>
+    <zv:c l="6313" k="72" en="Cumulative quantity received end of prior year"/>
+    <zv:c l="6313" k="73" en="Outstanding quantity"/>
+    <zv:c l="6313" k="74" en="Latest cumulative quantity"/>
+    <zv:c l="6313" k="75" en="Previous highest cumulative quantity"/>
+    <zv:c l="6313" k="76" en="Adjusted corrector reading"/>
+    <zv:c l="6313" k="77" en="Work days"/>
+    <zv:c l="6313" k="78" en="Cumulative quantity scheduled"/>
+    <zv:c l="6313" k="79" en="Previous cumulative quantity"/>
+    <zv:c l="6313" k="8" en="Inventory quantity at supplier's subject to inspection by customer"/>
+    <zv:c l="6313" k="80" en="Unadjusted corrector reading"/>
+    <zv:c l="6313" k="81" en="Extra unplanned delivery"/>
+    <zv:c l="6313" k="82" en="Quantity requirement for sample inspection"/>
+    <zv:c l="6313" k="83" en="Backorder quantity"/>
+    <zv:c l="6313" k="84" en="Urgent delivery quantity"/>
+    <zv:c l="6313" k="85" en="Previous order quantity to be cancelled"/>
+    <zv:c l="6313" k="86" en="Normal reading quantity"/>
+    <zv:c l="6313" k="87" en="Customer reading quantity"/>
+    <zv:c l="6313" k="88" en="Information reading quantity"/>
+    <zv:c l="6313" k="89" en="Quality control held"/>
+    <zv:c l="6313" k="9" en="Branch locations, owned"/>
+    <zv:c l="6313" k="90" en="As is quantity"/>
+    <zv:c l="6313" k="91" en="Open quantity"/>
+    <zv:c l="6313" k="92" en="Final delivery quantity"/>
+    <zv:c l="6313" k="93" en="Subsequent delivery quantity"/>
+    <zv:c l="6313" k="94" en="Substitutional quantity"/>
+    <zv:c l="6313" k="95" en="Redelivery after post processing"/>
+    <zv:c l="6313" k="96" en="Quality control failed"/>
+    <zv:c l="6313" k="97" en="Minimum inventory"/>
+    <zv:c l="6313" k="98" en="Maximum inventory"/>
+    <zv:c l="6313" k="99" en="Estimated quantity"/>
     <zv:c l="6313" k="A" en="Consolidated weight"/>
+    <zv:c l="6313" k="AA" en="Product version number"/>
     <zv:c l="6313" k="AAA" en="Net weight"/>
     <zv:c l="6313" k="AAB" en="Goods item gross weight"/>
     <zv:c l="6313" k="AAC" en="Total net weight"/>
@@ -3909,6 +4472,7 @@
     <zv:c l="6313" k="AAX" en="Net volume"/>
     <zv:c l="6313" k="AAY" en="Water content"/>
     <zv:c l="6313" k="AAZ" en="Tensile stress"/>
+    <zv:c l="6313" k="AB" en="Assembly"/>
     <zv:c l="6313" k="ABA" en="Fibrosity"/>
     <zv:c l="6313" k="ABB" en="Gauge length"/>
     <zv:c l="6313" k="ABC" en="Radius"/>
@@ -3930,6 +4494,7 @@
     <zv:c l="6313" k="ABX" en="Weight of conveyance"/>
     <zv:c l="6313" k="ABY" en="Conveyance summer dead weight"/>
     <zv:c l="6313" k="ABZ" en="Containerized cargo on vessel's weight"/>
+    <zv:c l="6313" k="AC" en="HIBC (Health Industry Bar Code)"/>
     <zv:c l="6313" k="ACA" en="Non-containerized cargo on vessel's weight"/>
     <zv:c l="6313" k="ACE" en="Ascertained weight"/>
     <zv:c l="6313" k="ACG" en="Chargeable weight"/>
@@ -3939,6 +4504,7 @@
     <zv:c l="6313" k="ACV" en="Loading meters"/>
     <zv:c l="6313" k="ACW" en="Number of axles"/>
     <zv:c l="6313" k="ACX" en="Payload"/>
+    <zv:c l="6313" k="AD" en="Cold roll number"/>
     <zv:c l="6313" k="ADR" en="Start position in the length"/>
     <zv:c l="6313" k="ADS" en="End position in the length"/>
     <zv:c l="6313" k="ADT" en="Start position in the width"/>
@@ -3948,6 +4514,7 @@
     <zv:c l="6313" k="ADX" en="Transport container actual filling weight"/>
     <zv:c l="6313" k="ADY" en="Transport container maximum capacity"/>
     <zv:c l="6313" k="ADZ" en="Declared net weight"/>
+    <zv:c l="6313" k="AE" en="Hot roll number"/>
     <zv:c l="6313" k="AEA" en="Loading height"/>
     <zv:c l="6313" k="AEB" en="Stacking height"/>
     <zv:c l="6313" k="AEC" en="Calculated weight"/>
@@ -3999,11 +4566,44 @@
     <zv:c l="6313" k="AFV" en="Image resolution"/>
     <zv:c l="6313" k="AFW" en="Device resolution, maximum"/>
     <zv:c l="6313" k="AFX" en="Acoustic absorption coefficient"/>
+    <zv:c l="6313" k="AG" en="Software revision number"/>
+    <zv:c l="6313" k="AH" en="UPC (Universal Product Code) Consumer package code (1-5-5)"/>
+    <zv:c l="6313" k="AI" en="UPC (Universal Product Code) Consumer package code (1-5-5-1)"/>
+    <zv:c l="6313" k="AJ" en="Sample number"/>
+    <zv:c l="6313" k="AK" en="Pack number"/>
+    <zv:c l="6313" k="AL" en="UPC (Universal Product Code) Shipping container code (1-2-5-5)"/>
+    <zv:c l="6313" k="AM" en="UPC (Universal Product Code)/EAN (European article number) Shipping container code (1-2-5-5-1)"/>
+    <zv:c l="6313" k="AN" en="UPC (Universal Product Code) suffix"/>
+    <zv:c l="6313" k="AO" en="State label code"/>
+    <zv:c l="6313" k="AP" en="Heat number"/>
+    <zv:c l="6313" k="AQ" en="Coupon number"/>
+    <zv:c l="6313" k="AR" en="Resource number"/>
+    <zv:c l="6313" k="AS" en="Work task number"/>
+    <zv:c l="6313" k="AT" en="Price look up number"/>
+    <zv:c l="6313" k="AU" en="NSN (North Atlantic Treaty Organization Stock Number)"/>
+    <zv:c l="6313" k="AV" en="Refined product code"/>
+    <zv:c l="6313" k="AW" en="Exhibit"/>
+    <zv:c l="6313" k="AX" en="End item"/>
+    <zv:c l="6313" k="AY" en="Federal supply classification"/>
+    <zv:c l="6313" k="AZ" en="Engineering data list"/>
     <zv:c l="6313" k="B" en="Billed weight"/>
+    <zv:c l="6313" k="BA" en="Milestone event number"/>
+    <zv:c l="6313" k="BB" en="Lot number"/>
+    <zv:c l="6313" k="BC" en="National drug code 4-4-2 format"/>
+    <zv:c l="6313" k="BD" en="National drug code 5-3-2 format"/>
+    <zv:c l="6313" k="BE" en="National drug code 5-4-1 format"/>
     <zv:c l="6313" k="BEST_BEFORE_DATE" en="Best before date"/>
+    <zv:c l="6313" k="BF" en="National drug code 5-4-2 format"/>
+    <zv:c l="6313" k="BG" en="National drug code"/>
+    <zv:c l="6313" k="BH" en="Part number"/>
+    <zv:c l="6313" k="BI" en="Local Stock Number (LSN)"/>
+    <zv:c l="6313" k="BJ" en="Next higher assembly number"/>
+    <zv:c l="6313" k="BK" en="Data category"/>
     <zv:c l="6313" k="BL" en="Breaking load"/>
+    <zv:c l="6313" k="BM" en="Special material identification code"/>
     <zv:c l="6313" k="BMY" en="Platinum"/>
     <zv:c l="6313" k="BMZ" en="Silver"/>
+    <zv:c l="6313" k="BN" en="Locally assigned control number"/>
     <zv:c l="6313" k="BNA" en="List"/>
     <zv:c l="6313" k="BNB" en="Trim"/>
     <zv:c l="6313" k="BNC" en="Free water"/>
@@ -4030,6 +4630,9 @@
     <zv:c l="6313" k="BNX" en="Number of trade items per pallet layer"/>
     <zv:c l="6313" k="BNY" en="Packed items layer height"/>
     <zv:c l="6313" k="BNZ" en="Packing material weight, skin tight covering"/>
+    <zv:c l="6313" k="BO" en="Buyer's colour"/>
+    <zv:c l="6313" k="BP" en="Buyer's part number"/>
+    <zv:c l="6313" k="BQ" en="Variable measure product code"/>
     <zv:c l="6313" k="BR" en="Brightness"/>
     <zv:c l="6313" k="BRA" en="Brakes"/>
     <zv:c l="6313" k="BRB" en="Components labelled for recycling percentage"/>
@@ -4058,6 +4661,7 @@
     <zv:c l="6313" k="BSX" en="Step size"/>
     <zv:c l="6313" k="BSY" en="Number of units per package"/>
     <zv:c l="6313" k="BSZ" en="Number of units per layer"/>
+    <zv:c l="6313" k="BT" en="Technical phase"/>
     <zv:c l="6313" k="BTA" en="Weight per running metre"/>
     <zv:c l="6313" k="BTB" en="Weight per square metre"/>
     <zv:c l="6313" k="BTC" en="Acidity of meat"/>
@@ -4071,16 +4675,47 @@
     <zv:c l="6313" k="BTK" en="Self-accelerating polymerization temperature (SAPT)"/>
     <zv:c l="6313" k="BTL" en="Self-accelerating decomposition temperature (SADT)"/>
     <zv:c l="6313" k="BTM" en="Control temperature"/>
+    <zv:c l="6313" k="BU" en="Dye lot number"/>
+    <zv:c l="6313" k="BV" en="Daily statement of activities"/>
     <zv:c l="6313" k="BW" en="Basis weight"/>
+    <zv:c l="6313" k="BX" en="Calendar week statement of activities"/>
+    <zv:c l="6313" k="BY" en="Calendar month statement of activities"/>
+    <zv:c l="6313" k="BZ" en="Original equipment number"/>
+    <zv:c l="6313" k="CA" en="Private institution identity number"/>
+    <zv:c l="6313" k="CB" en="Public institution identity number"/>
+    <zv:c l="6313" k="CC" en="Industry commodity code"/>
+    <zv:c l="6313" k="CD" en="Tree structure subset"/>
+    <zv:c l="6313" k="CE" en="Link set"/>
+    <zv:c l="6313" k="CF" en="Organisation chart"/>
+    <zv:c l="6313" k="CG" en="Commodity grouping"/>
+    <zv:c l="6313" k="CH" en="Primary patient identification number"/>
     <zv:c l="6313" k="CHN" en="Change"/>
     <zv:c l="6313" k="CHO" en="Emergency temperature"/>
+    <zv:c l="6313" k="CI" en="Insurer identification number"/>
+    <zv:c l="6313" k="CJ" en="Hospital issued healthcare provider number"/>
+    <zv:c l="6313" k="CK" en="Healthcare practice identification number"/>
+    <zv:c l="6313" k="CL" en="Colour number"/>
     <zv:c l="6313" k="CM" en="Colour"/>
+    <zv:c l="6313" k="CN" en="Chassis number"/>
+    <zv:c l="6313" k="CO" en="Invoice number"/>
     <zv:c l="6313" k="COLOR_TEXT" en="Colour as text"/>
     <zv:c l="6313" k="COMMISSION" en="Commission indicator"/>
+    <zv:c l="6313" k="CP" en="Account number"/>
+    <zv:c l="6313" k="CQ" en="Internal control number"/>
+    <zv:c l="6313" k="CR" en="Contract number"/>
+    <zv:c l="6313" k="CS" en="Attribute set"/>
     <zv:c l="6313" k="CT" en="Contents of package"/>
+    <zv:c l="6313" k="CU" en="GS1 Global Individual Asset Identifier"/>
     <zv:c l="6313" k="CV" en="Commercial weight"/>
+    <zv:c l="6313" k="CW" en="Authority registered number"/>
+    <zv:c l="6313" k="CX" en="Identification tag, affixed"/>
+    <zv:c l="6313" k="CY" en="Identification tattoo"/>
     <zv:c l="6313" k="CZ" en="Core length"/>
     <zv:c l="6313" k="D" en="Destination weight agreement"/>
+    <zv:c l="6313" k="DA" en="GS1 Global Returnable Asset Identifier, without serial number"/>
+    <zv:c l="6313" k="DB" en="GS1 Global Returnable Asset Identifier, with serial number"/>
+    <zv:c l="6313" k="DC" en="GS1 Global Identification Number for Consignment (GINC)"/>
+    <zv:c l="6313" k="DD" en="GS1 Global Shipment Identification Number (GSIN)"/>
     <zv:c l="6313" k="DEPOSIT_SYSTEM" en="Deposit system"/>
     <zv:c l="6313" k="DEPOSIT_TYPE" en="Deposit type"/>
     <zv:c l="6313" k="DI" en="Diameter"/>
@@ -4092,6 +4727,15 @@
     <zv:c l="6313" k="DW" en="Width, boxcar door"/>
     <zv:c l="6313" k="E" en="Estimated new weight"/>
     <zv:c l="6313" k="EA" en="Elongation"/>
+    <zv:c l="6313" k="EC" en="Engineering change level"/>
+    <zv:c l="6313" k="EE" en="Engine number"/>
+    <zv:c l="6313" k="EF" en="Material code"/>
+    <zv:c l="6313" k="EG" en="Cheque number"/>
+    <zv:c l="6313" k="EH" en="GS1 Global Trade Item Number (GTIN)"/>
+    <zv:c l="6313" k="EI" en="IMEI code"/>
+    <zv:c l="6313" k="EM" en="Emulsion number"/>
+    <zv:c l="6313" k="EMD" en="EMDN (European Medical Device Nomenclature)"/>
+    <zv:c l="6313" k="EN" en="International Article Numbering Association (EAN)"/>
     <zv:c l="6313" k="ENERGY_CLASS" en="Energy efficiency class"/>
     <zv:c l="6313" k="EXPIRATION_DATE" en="Expiration date"/>
     <zv:c l="6313" k="F" en="Deficit weight"/>
@@ -4099,56 +4743,183 @@
     <zv:c l="6313" k="FI" en="Filament count"/>
     <zv:c l="6313" k="FL" en="Longitudinal flatness"/>
     <zv:c l="6313" k="FN" en="Flatness"/>
+    <zv:c l="6313" k="FS" en="Fish species"/>
     <zv:c l="6313" k="FV" en="Transverse flatness"/>
+    <zv:c l="6313" k="GB" en="Buyer's internal product group code"/>
     <zv:c l="6313" k="GG" en="Gauge"/>
+    <zv:c l="6313" k="GMN" en="Global model number"/>
+    <zv:c l="6313" k="GN" en="National product group code"/>
+    <zv:c l="6313" k="GS" en="General specification number"/>
     <zv:c l="6313" k="GW" en="Gross weight, maximum"/>
     <zv:c l="6313" k="HF" en="Hardness"/>
     <zv:c l="6313" k="HM" en="Height, maximum"/>
+    <zv:c l="6313" k="HS" en="Harmonised system"/>
     <zv:c l="6313" k="HT" en="Height dimension"/>
     <zv:c l="6313" k="IB" en="Impact energy"/>
     <zv:c l="6313" k="ID" en="Inside diameter"/>
+    <zv:c l="6313" k="IL" en="Invoice line number"/>
+    <zv:c l="6313" k="IN" en="Buyer's item number"/>
+    <zv:c l="6313" k="IS" en="ISSN (International Standard Serial Number)"/>
+    <zv:c l="6313" k="IT" en="Buyer's style number"/>
+    <zv:c l="6313" k="IZ" en="Buyer's size code"/>
     <zv:c l="6313" k="KIND_OF_ARTICLE" en="Type of article"/>
     <zv:c l="6313" k="L" en="Legal weight"/>
     <zv:c l="6313" k="LM" en="Length, maximum"/>
     <zv:c l="6313" k="LN" en="Length"/>
     <zv:c l="6313" k="LND" en="Lost end"/>
     <zv:c l="6313" k="M" en="Minimum weight"/>
+    <zv:c l="6313" k="MA" en="Machine number"/>
     <zv:c l="6313" k="MATERIAL" en="Material of the product"/>
     <zv:c l="6313" k="METER_LOCATION" en="Metering point designation, e.g. for electricity or gas"/>
     <zv:c l="6313" k="METER_NUMBER" en="Meter number, e.g. for electricity or gas"/>
+    <zv:c l="6313" k="MF" en="Manufacturer's (producer's) article number"/>
+    <zv:c l="6313" k="ML" en="Marking/label number"/>
+    <zv:c l="6313" k="MN" en="Model number"/>
     <zv:c l="6313" k="MO" en="Moisture"/>
+    <zv:c l="6313" k="MP" en="Product/service identification number"/>
     <zv:c l="6313" k="MW" en="Maximum weight"/>
     <zv:c l="6313" k="N" en="Actual net weight"/>
+    <zv:c l="6313" k="NB" en="Batch number"/>
     <zv:c l="6313" k="OD" en="Outside diameter"/>
+    <zv:c l="6313" k="ON" en="Customer order number"/>
     <zv:c l="6313" k="ORGANIC_CONTROL_BODY" en="Organic control body number"/>
     <zv:c l="6313" k="PACKAGING_MATERIAL" en="Packaging material"/>
     <zv:c l="6313" k="PACKAGING_TYPE" en="Type of packaging (code)"/>
+    <zv:c l="6313" k="PD" en="Part number description"/>
+    <zv:c l="6313" k="PL" en="Purchaser's order line number"/>
+    <zv:c l="6313" k="PN" en="Part number"/>
+    <zv:c l="6313" k="PO" en="Purchase order number"/>
+    <zv:c l="6313" k="PPI" en="Phytosanitary Passport identifier"/>
     <zv:c l="6313" k="PROMOTIONAL_VARIANT" en="Number of the action variant"/>
     <zv:c l="6313" k="PRS" en="Pre stretch"/>
     <zv:c l="6313" k="PTN" en="Per tonne"/>
+    <zv:c l="6313" k="PV" en="Promotional variant number"/>
+    <zv:c l="6313" k="QS" en="Buyer's qualifier for size"/>
     <zv:c l="6313" k="RA" en="Relative humidity"/>
+    <zv:c l="6313" k="RC" en="Returnable container number"/>
     <zv:c l="6313" k="RF" en="Resistivity"/>
     <zv:c l="6313" k="RJ" en="Rockwell C"/>
     <zv:c l="6313" k="RMW" en="Ream weight"/>
+    <zv:c l="6313" k="RN" en="Release number"/>
     <zv:c l="6313" k="RP" en="Reduction of area"/>
+    <zv:c l="6313" k="RU" en="Run number"/>
     <zv:c l="6313" k="RUN" en="Run (process)"/>
     <zv:c l="6313" k="RY" en="Ratio"/>
+    <zv:c l="6313" k="SA" en="Supplier's article number"/>
+    <zv:c l="6313" k="SC" en="Secondary Customs tariff number"/>
     <zv:c l="6313" k="SEAL_NUMBER" en="Seal number"/>
+    <zv:c l="6313" k="SG" en="Standard group of products (mixed assortment)"/>
     <zv:c l="6313" k="SIZE_CODE" en="Size code"/>
     <zv:c l="6313" k="SIZE_TEXT" en="Size designation"/>
+    <zv:c l="6313" k="SK" en="SKU (Stock keeping unit)"/>
+    <zv:c l="6313" k="SN" en="Serial number"/>
     <zv:c l="6313" k="SQ" en="Shipped quantity"/>
+    <zv:c l="6313" k="SRS" en="RSK number"/>
+    <zv:c l="6313" k="SRT" en="IFLS (Institut Francais du Libre Service) 5 digit product classification code"/>
+    <zv:c l="6313" k="SRU" en="IFLS (Institut Francais du Libre Service) 9 digit product classification code"/>
+    <zv:c l="6313" k="SRV" en="GS1 Global Trade Item Number"/>
+    <zv:c l="6313" k="SRW" en="EDIS (Energy Data Identification System)"/>
+    <zv:c l="6313" k="SRX" en="Slaughter number"/>
+    <zv:c l="6313" k="SRY" en="Official animal number"/>
+    <zv:c l="6313" k="SRZ" en="Harmonized tariff schedule"/>
+    <zv:c l="6313" k="SS" en="Supplier's supplier article number"/>
+    <zv:c l="6313" k="SSA" en="46 Level DOT Code"/>
+    <zv:c l="6313" k="SSB" en="Airline Tariff 6D"/>
+    <zv:c l="6313" k="SSC" en="Title 49 Code of Federal Regulations"/>
+    <zv:c l="6313" k="SSD" en="International Civil Aviation Administration code"/>
+    <zv:c l="6313" k="SSE" en="Hazardous Materials ID DOT"/>
+    <zv:c l="6313" k="SSF" en="Endorsement"/>
+    <zv:c l="6313" k="SSG" en="Air Force Regulation 71-4"/>
+    <zv:c l="6313" k="SSH" en="Breed"/>
+    <zv:c l="6313" k="SSI" en="Chemical Abstract Service (CAS) registry number"/>
+    <zv:c l="6313" k="SSJ" en="Engine model designation"/>
+    <zv:c l="6313" k="SSK" en="Institutional Meat Purchase Specifications (IMPS) Number"/>
+    <zv:c l="6313" k="SSL" en="Price Look-Up code (PLU)"/>
+    <zv:c l="6313" k="SSM" en="International Maritime Organization (IMO) Code"/>
+    <zv:c l="6313" k="SSN" en="Bureau of Explosives 600-A (rail)"/>
+    <zv:c l="6313" k="SSO" en="United Nations Dangerous Goods List"/>
+    <zv:c l="6313" k="SSP" en="International Code of Botanical Nomenclature (ICBN)"/>
+    <zv:c l="6313" k="SSQ" en="International Code of Zoological Nomenclature (ICZN)"/>
+    <zv:c l="6313" k="SSR" en="International Code of Nomenclature for Cultivated Plants (ICNCP)"/>
+    <zv:c l="6313" k="SSS" en="Distributor’s article identifier"/>
+    <zv:c l="6313" k="SST" en="Norwegian Classification system ENVA"/>
+    <zv:c l="6313" k="SSU" en="Supplier assigned classification"/>
+    <zv:c l="6313" k="SSV" en="Mexican classification system AMECE"/>
+    <zv:c l="6313" k="SSW" en="German classification system CCG"/>
+    <zv:c l="6313" k="SSX" en="Finnish classification system EANFIN"/>
+    <zv:c l="6313" k="SSY" en="Canadian classification system ICC"/>
+    <zv:c l="6313" k="SSZ" en="French classification system IFLS5"/>
+    <zv:c l="6313" k="ST" en="Style number"/>
+    <zv:c l="6313" k="STA" en="Dutch classification system CBL"/>
+    <zv:c l="6313" k="STB" en="Japanese classification system JICFS"/>
+    <zv:c l="6313" k="STC" en="European Union dairy subsidy eligibility classification"/>
+    <zv:c l="6313" k="STD" en="GS1 Spain classification system"/>
+    <zv:c l="6313" k="STE" en="GS1 Poland classification system"/>
+    <zv:c l="6313" k="STF" en="Federal Agency on Technical Regulating and Metrology of the Russian Federation"/>
+    <zv:c l="6313" k="STG" en="Efficient Consumer Response (ECR) Austria classification system"/>
+    <zv:c l="6313" k="STH" en="GS1 Italy classification system"/>
+    <zv:c l="6313" k="STI" en="CPV (Common Procurement Vocabulary)"/>
+    <zv:c l="6313" k="STJ" en="IFDA (International Foodservice Distributors Association)"/>
+    <zv:c l="6313" k="STK" en="AHFS (American Hospital Formulary Service) pharmacologic - therapeutic classification"/>
+    <zv:c l="6313" k="STL" en="ATC (Anatomical Therapeutic Chemical) classification system"/>
+    <zv:c l="6313" k="STM" en="CLADIMED (Classification des Dispositifs Médicaux)"/>
+    <zv:c l="6313" k="STN" en="CMDR (Canadian Medical Device Regulations) classification system"/>
+    <zv:c l="6313" k="STO" en="CNDM (Classificazione Nazionale dei Dispositivi Medici)"/>
+    <zv:c l="6313" k="STP" en="UK DM&amp;D (Dictionary of Medicines &amp; Devices) standard coding scheme"/>
+    <zv:c l="6313" k="STQ" en="eCl@ss"/>
+    <zv:c l="6313" k="STR" en="EDMA (European Diagnostic Manufacturers Association) Products Classification"/>
+    <zv:c l="6313" k="STS" en="EGAR (European Generic Article Register)"/>
+    <zv:c l="6313" k="STT" en="GMDN (Global Medical Devices Nomenclature)"/>
+    <zv:c l="6313" k="STU" en="GPI (Generic Product Identifier)"/>
+    <zv:c l="6313" k="STV" en="HCPCS (Healthcare Common Procedure Coding System)"/>
+    <zv:c l="6313" k="STW" en="ICPS (International Classification for Patient Safety)"/>
+    <zv:c l="6313" k="STX" en="MedDRA (Medical Dictionary for Regulatory Activities)"/>
+    <zv:c l="6313" k="STY" en="Medical Columbus"/>
+    <zv:c l="6313" k="STZ" en="NAPCS (North American Product Classification System)"/>
+    <zv:c l="6313" k="SUA" en="NHS (National Health Services) eClass"/>
+    <zv:c l="6313" k="SUB" en="US FDA (Food and Drug Administration) Product Code Classification Database"/>
+    <zv:c l="6313" k="SUC" en="SNOMED CT (Systematized Nomenclature of Medicine-Clinical Terms)"/>
+    <zv:c l="6313" k="SUD" en="UMDNS (Universal Medical Device Nomenclature System)"/>
+    <zv:c l="6313" k="SUE" en="GS1 Global Returnable Asset Identifier, non-serialised"/>
+    <zv:c l="6313" k="SUF" en="IMEI"/>
+    <zv:c l="6313" k="SUG" en="Waste Type (EMSA)"/>
+    <zv:c l="6313" k="SUH" en="Ship's store classification type"/>
+    <zv:c l="6313" k="SUI" en="Emergency fire code"/>
+    <zv:c l="6313" k="SUJ" en="Emergency spillage code"/>
+    <zv:c l="6313" k="SUK" en="IMDG packing group"/>
+    <zv:c l="6313" k="SUL" en="MARPOL Code IBC"/>
+    <zv:c l="6313" k="SUM" en="IMDG subsidiary risk class"/>
     <zv:c l="6313" k="T" en="Tare weight"/>
     <zv:c l="6313" k="TC" en="Temperature"/>
+    <zv:c l="6313" k="TG" en="Transport group number"/>
     <zv:c l="6313" k="TH" en="Thickness"/>
     <zv:c l="6313" k="TN" en="Time period"/>
     <zv:c l="6313" k="TRADING_UNIT" en="Type of trading unit"/>
+    <zv:c l="6313" k="TSN" en="Taxonomic Serial Number"/>
+    <zv:c l="6313" k="TSO" en="IMDG main hazard class"/>
+    <zv:c l="6313" k="TSP" en="EU Combined Nomenclature"/>
+    <zv:c l="6313" k="TSQ" en="Therapeutic classification number"/>
+    <zv:c l="6313" k="TSR" en="European Waste Catalogue"/>
+    <zv:c l="6313" k="TSS" en="Price grouping code"/>
+    <zv:c l="6313" k="TST" en="UNSPSC"/>
+    <zv:c l="6313" k="TSU" en="EU RoHS Directive"/>
     <zv:c l="6313" k="TT" en="Time"/>
+    <zv:c l="6313" k="UA" en="Ultimate customer's article number"/>
+    <zv:c l="6313" k="UP" en="UPC (Universal product code)"/>
     <zv:c l="6313" k="VGM" en="Transport equipment verified gross mass (weight)"/>
     <zv:c l="6313" k="VH" en="Height, van door"/>
+    <zv:c l="6313" k="VN" en="Vendor item number"/>
+    <zv:c l="6313" k="VP" en="Vendor's (seller's) part number"/>
+    <zv:c l="6313" k="VS" en="Vendor's supplemental item number"/>
+    <zv:c l="6313" k="VV" en="Vehicle identity number"/>
     <zv:c l="6313" k="VW" en="Width, van door"/>
+    <zv:c l="6313" k="VX" en="Vendor specification number"/>
+    <zv:c l="6313" k="VY" en="Insurance policy"/>
+    <zv:c l="6313" k="VZ" en="Transport unit identification according to ISO/IEC 15459"/>
     <zv:c l="6313" k="WA" en="Weight per unit of area"/>
     <zv:c l="6313" k="WASTE_CODE" en="Waste code (EWC)"/>
     <zv:c l="6313" k="WASTE_FRACTION" en="Waste fraction"/>
+    <zv:c l="6313" k="WB" en="Divisible transport unit according to ISO/IEC 15459"/>
     <zv:c l="6313" k="WD" en="Width dimension"/>
     <zv:c l="6313" k="WEEE_NUMBER" en="WEEE registration number"/>
     <zv:c l="6313" k="WM" en="Width, maximum"/>
@@ -4942,7 +5713,8 @@
     <zv:c l="eas" k="9952" en="Turkey VAT number"/>
     <zv:c l="eas" k="9953" en="Holy See (Vatican City State) VAT number"/>
     <zv:c l="eas" k="9957" en="French VAT number"/>
-    <zv:c l="eas" k="9959" en="Employer Identification Number (EIN, USA)"/>
+    <zv:c l="eas" k="9959" en="Taiwan Unified Business Number (UBN)"/>
+    <zv:c l="eas" k="9960" en="Employer Identification Number (EIN, USA)"/>
     <zv:c l="eas" k="AN" en="O.F.T.P. (ODETTE File Transfer Protocol)"/>
     <zv:c l="eas" k="AQ" en="X.400 address for mail text"/>
     <zv:c l="eas" k="AS" en="AS2 exchange"/>
@@ -5191,6 +5963,9 @@
     <zv:c l="icd" k="0246" en="German Electronic Business Address"/>
     <zv:c l="icd" k="0247" en="Name unknown"/>
     <zv:c l="icd" k="0248" en="Oman Value Added Tax Identification Number (VATIN)"/>
+    <zv:c l="icd" k="0249" en="The Chamber of Commerce &amp; Industry St. Eustatius &amp; Saba e..."/>
+    <zv:c l="icd" k="0250" en="SECD - Siemens Energy Classification Dictionary"/>
+    <zv:c l="icd" k="0251" en="The Bonaire Chamber of Commerce and Industry establishmen..."/>
     <zv:c l="icd" k="BY" en="UNTDID codelist 3035, meaning Issued by the Buyer"/>
     <zv:c l="icd" k="SE" en="UNTDID codelist 3035, meaning Issued by the Seller"/>
     <zv:c l="incoterms" k="1" en="Delivery arranged by supplier"/>
@@ -7920,6 +8695,24 @@
     <zv:c l="rec20" k="ZP" en="page"/>
     <zv:c l="rec20" k="ZZ" en="mutually defined"/>
     <zv:c l="vatex" k='For each different value of VAT rate (BT-119) where the VAT category code (BT-118) is equal to “S” ("Standard rated"), Absolute Value of (VAT category tax amount (BT-117) - VAT category taxable amount (BT-116) multiplied by the VAT category rate (BT-119)/100) &lt;= 0,01 * ((Number of line net amounts (BT-131) + Number of Document level allowance amounts (BT-92) + Number of Document level allowance amounts (BT-99) + Number of Logistics Service fee amounts (BT-X-272)), where the VAT category code (BT-151, BT-95, BT-102, BT-X-273) is " Standard rated " (S), and the VAT rate (BT-152, BT-96, BT-103, BT-X-274) equals the VAT category rate (BT-119), and only for lines where the "Subtype of invoice line item" (EXT-FR-FE-163 / BT-X-8) has the value "DETAIL" or is not specified. or the same rule but also taking into account the exemption reasons in Text (BT-120) and Code (BT-121) in BG-23 and the exemption reasons on each line (BT-X-96 / BT-X-97), on Document level Allowances (BT-173 / BT-174) and on Document Level Charges (BT-175 / BT-176) and on Service logistic charges (BT-X-591 / BT-X-592).One of the two rules must be followed, bearing in mind that ultimately only the second one will have to be followed.' en="Exempt based on article 153 of Council Directive 2006/112/EC"/>
+    <zv:c l="vatex" k="VATEX-ES-IGIC11" en="Exempt based on Article 11 of Law 20/1991 of 7 June"/>
+    <zv:c l="vatex" k="VATEX-ES-IGIC12" en="Exempt based on Article 12 of Law 20/1991 of 7 June"/>
+    <zv:c l="vatex" k="VATEX-ES-IGIC13" en="Exempt based on Article 13 of Law 20/1991 of 7 June"/>
+    <zv:c l="vatex" k="VATEX-ES-IGIC1TR" en="Exempt based on Chapter I of the Consolidated Text approved by Legislative Decree 1/2025"/>
+    <zv:c l="vatex" k="VATEX-ES-IGIC25" en="Exempt based on Article 25 of Law 19/1994 of 6 July"/>
+    <zv:c l="vatex" k="VATEX-ES-IGIC47" en="Exempt based on Article 47 of Law 19/1994 of 6 July"/>
+    <zv:c l="vatex" k="VATEX-ES-IGIC90" en="Exempt based on Article 90 of the Consolidated Text approved by Legislative Decree 1/2025"/>
+    <zv:c l="vatex" k="VATEX-ES-IPSI7" en="Exempt based on Article 7 of Law 8/1991 of 25 March"/>
+    <zv:c l="vatex" k="VATEX-ES-IPSI8" en="Exempt based on Article 8 of Law 8/1991 of 25 March"/>
+    <zv:c l="vatex" k="VATEX-ES-IVA140BIS" en="Exempt based on Article 140 bis of Law 37/1992 of 28 December"/>
+    <zv:c l="vatex" k="VATEX-ES-IVA20" en="Exempt based on Article 20 of Law 37/1992 of 28 December"/>
+    <zv:c l="vatex" k="VATEX-ES-IVA21" en="Exempt based on Article 21 of Law 37/1992 of 28 December"/>
+    <zv:c l="vatex" k="VATEX-ES-IVA22" en="Exempt based on Article 22 of Law 37/1992 of 28 December"/>
+    <zv:c l="vatex" k="VATEX-ES-IVA23/24" en="Exempt based on Articles 23/24 of Law 37/1992 of 28 December"/>
+    <zv:c l="vatex" k="VATEX-ES-IVA25" en="Exempt based on Article 25 of Law 37/1992 of 28 December"/>
+    <zv:c l="vatex" k="VATEX-ES-N1" en="Transaction not subject to VAT based on Articles 7 and 15 of Law 37/1992 of 28 December, Article 9 of Law 20/1991 of 7 June, Article 6 of Law 8/1991 of 25 March, and others"/>
+    <zv:c l="vatex" k="VATEX-ES-N2" en="Transaction not subject to VAT based on place-of-supply rules"/>
+    <zv:c l="vatex" k="VATEX-ES-OTROS" en="Exempt based on other grounds"/>
     <zv:c l="vatex" k="VATEX-EU-132" en="Exempt based on article 132 of Council Directive 2006/112/EC"/>
     <zv:c l="vatex" k="VATEX-EU-132-1A" en="Exempt based on article 132, section 1 (a) of Council Directive 2006/112/EC"/>
     <zv:c l="vatex" k="VATEX-EU-132-1B" en="Exempt based on article 132, section 1 (b) of Council Directive 2006/112/EC"/>
@@ -8171,8 +8964,6 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ContractReferencedDocument/FormattedIssueDateTime/DateTimeString" id="BT-X-148"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ContractReferencedDocument/IssuerAssignedID" id="BT-12"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ContractReferencedDocument/ReferenceTypeCode" id="BT-X-405"/>
-    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/InvoiceeTradeParty/RoleCode" id="BT-X-554"/>
-    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/InvoicerTradeParty/RoleCode" id="BT-X-553"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ProductEndUserTradeParty" id="BG-X-18"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ProductEndUserTradeParty/DefinedTradeContact" id="BG-X-20"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ProductEndUserTradeParty/DefinedTradeContact/DepartmentName" id="BT-X-132"/>
@@ -8334,8 +9125,6 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SellerTradeParty/SpecifiedTaxRegistration/ID" id="BT-31 / BT-32"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SellerTradeParty/URIUniversalCommunication" id="BT-34-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SellerTradeParty/URIUniversalCommunication/URIID" id="BT-34"/>
-    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ShipFromTradeParty/RoleCode" id="BT-X-552"/>
-    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/ShipToTradeParty/RoleCode" id="BT-X-550"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SpecifiedProcuringProject" id="BT-11-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SpecifiedProcuringProject/ID" id="BT-11"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/SpecifiedProcuringProject/Name" id="BT-11-0"/>
@@ -8343,7 +9132,6 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/UltimateCustomerOrderReferencedDocument/FormattedIssueDateTime" id="BT-X-151-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/UltimateCustomerOrderReferencedDocument/FormattedIssueDateTime/DateTimeString" id="BT-X-151"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/UltimateCustomerOrderReferencedDocument/IssuerAssignedID" id="BT-X-150"/>
-    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeAgreement/UltimateShipToTradeParty/RoleCode" id="BT-X-551"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery" id="BG-13-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ActualDeliverySupplyChainEvent" id="BT-72-000"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ActualDeliverySupplyChainEvent/OccurrenceDateTime" id="BT-72-00"/>
@@ -8385,6 +9173,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipFromTradeParty/PostalTradeAddress/LineThree" id="BT-X-194"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipFromTradeParty/PostalTradeAddress/LineTwo" id="BT-X-193"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipFromTradeParty/PostalTradeAddress/PostcodeCode" id="BT-X-191"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipFromTradeParty/RoleCode" id="BT-X-552"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipFromTradeParty/SpecifiedLegalOrganization" id="BT-X-184-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipFromTradeParty/SpecifiedLegalOrganization/ID" id="BT-X-184"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipFromTradeParty/SpecifiedLegalOrganization/PostalTradeAddress" id="BG-X-69"/>
@@ -8422,6 +9211,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipToTradeParty/PostalTradeAddress/LineThree" id="BT-165"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipToTradeParty/PostalTradeAddress/LineTwo" id="BT-76"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipToTradeParty/PostalTradeAddress/PostcodeCode" id="BT-78"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipToTradeParty/RoleCode" id="BT-X-550"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipToTradeParty/SpecifiedLegalOrganization" id="BG-X-25"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipToTradeParty/SpecifiedLegalOrganization/ID" id="BT-X-153"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/ShipToTradeParty/SpecifiedLegalOrganization/PostalTradeAddress" id="BG-X-67"/>
@@ -8459,6 +9249,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/UltimateShipToTradeParty/PostalTradeAddress/LineThree" id="BT-X-175"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/UltimateShipToTradeParty/PostalTradeAddress/LineTwo" id="BT-X-174"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/UltimateShipToTradeParty/PostalTradeAddress/PostcodeCode" id="BT-X-172"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/UltimateShipToTradeParty/RoleCode" id="BT-X-551"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/UltimateShipToTradeParty/SpecifiedLegalOrganization" id="BT-X-165-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/UltimateShipToTradeParty/SpecifiedLegalOrganization/ID" id="BT-X-165"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeDelivery/UltimateShipToTradeParty/SpecifiedLegalOrganization/PostalTradeAddress" id="BG-X-68"/>
@@ -8483,6 +9274,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/DueDateTypeCode" id="BT-8"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/ExemptionReason" id="BT-120"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/ExemptionReasonCode" id="BT-121"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/GrandTotalAmount" id="BT-X-629"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/LineTotalBasisAmount" id="BT-X-262"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/RateApplicablePercent" id="BT-119"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/ApplicableTradeTax/TaxPointDate" id="BT-7-00"/>
@@ -8524,6 +9316,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceeTradeParty/PostalTradeAddress/LineThree" id="BT-X-237"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceeTradeParty/PostalTradeAddress/LineTwo" id="BT-X-236"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceeTradeParty/PostalTradeAddress/PostcodeCode" id="BT-X-234"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceeTradeParty/RoleCode" id="BT-X-554"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceeTradeParty/SpecifiedLegalOrganization" id="BT-X-227-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceeTradeParty/SpecifiedLegalOrganization/ID" id="BT-X-227"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoiceeTradeParty/SpecifiedLegalOrganization/PostalTradeAddress" id="BG-X-71"/>
@@ -8561,6 +9354,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoicerTradeParty/PostalTradeAddress/LineThree" id="BT-X-218"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoicerTradeParty/PostalTradeAddress/LineTwo" id="BT-X-217"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoicerTradeParty/PostalTradeAddress/PostcodeCode" id="BT-X-215"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoicerTradeParty/RoleCode" id="BT-X-553"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoicerTradeParty/SpecifiedLegalOrganization" id="BT-X-208-00"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoicerTradeParty/SpecifiedLegalOrganization/ID" id="BT-X-208"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/InvoicerTradeParty/SpecifiedLegalOrganization/PostalTradeAddress" id="BG-X-70"/>
@@ -8681,6 +9475,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedLogisticsServiceCharge/AppliedTradeTax/CategoryCode" id="BT-X-273"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedLogisticsServiceCharge/AppliedTradeTax/ExemptionReason" id="BT-X-591"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedLogisticsServiceCharge/AppliedTradeTax/ExemptionReasonCode" id="BT-X-592"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedLogisticsServiceCharge/AppliedTradeTax/GrandTotalAmount" id="BT-X-630"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedLogisticsServiceCharge/AppliedTradeTax/RateApplicablePercent" id="BT-X-274"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedLogisticsServiceCharge/AppliedTradeTax/TypeCode" id="BT-X-273-0"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedLogisticsServiceCharge/Description" id="BT-X-271"/>
@@ -8693,6 +9488,7 @@
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/CategoryCode" id="BT-95 / BT-102"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/ExemptionReason" id="BT-173 / BT-175"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/ExemptionReasonCode" id="BT-174 / BT-176"/>
+    <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" id="BT-X-627 / BT-X-628"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/RateApplicablePercent" id="BT-96 / BT-103"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode" id="BT-95-0 / BT-102-0"/>
     <zv:b p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator" id="BG-20-0 / BG-21-0"/>
@@ -8814,6 +9610,7 @@
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/AdditionalReferencedDocument/TypeCode" id="BT-X-30"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/AdditionalReferencedDocument/URIID" id="BT-X-28"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ApplicableTradeDeliveryTerms" id="BG-X-87"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ApplicableTradeDeliveryTerms/DeliveryTypeCode" id="BT-X-562"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ApplicableTradeDeliveryTerms/RelevantTradeLocation" id="BG-X-89"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ApplicableTradeDeliveryTerms/RelevantTradeLocation/CountryID" id="BT-X-565"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ApplicableTradeDeliveryTerms/RelevantTradeLocation/Name" id="BT-X-566"/>
@@ -8827,17 +9624,27 @@
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ContractReferencedDocument/FormattedIssueDateTime/DateTimeString" id="BT-X-26"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ContractReferencedDocument/IssuerAssignedID" id="BT-X-24"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ContractReferencedDocument/LineID" id="BT-X-25"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/EffectiveNetProductTradePrice" id="BT-X-623-00"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/EffectiveNetProductTradePrice/BasisQuantity" id="BT-X-624"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/EffectiveNetProductTradePrice/ChargeAmount" id="BT-X-623"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice" id="BT-148-00"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge" id="BT-147-00 / BT-X-302-00"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ActualAmount" id="BT-147 / BT-X-302"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/BasisAmount" id="BT-X-35 / BT-X-301"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CalculationPercent" id="BT-X-34 / BT-X-300"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax" id="BT-X-620-00 / BT-X-622-00"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" id="BT-X-620 / BT-X-622"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax/TypeCode" id="BT-X-620-01 / BT-X-622-01"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ChargeIndicator" id="BT-147-01 / BT-X-302-01"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ChargeIndicator/Indicator" id="BT-147-02 / BT-X-302-02"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/Reason" id="BT-X-36 / BT-X-303"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ReasonCode" id="BT-X-313 / BT-X-616 / BT-X-314"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/BasisQuantity" id="BT-149-1"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/ChargeAmount" id="BT-148"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/IncludedTradeTax" id="BT-X-621-00"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/IncludedTradeTax/GrandTotalAmount" id="BT-X-621"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/IncludedTradeTax/TypeCode" id="BT-X-621-01"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/TypeCode" id="BT-X-617"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ItemSellerTradeParty" id="BG-X-90"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ItemSellerTradeParty/DefinedTradeContact" id="BG-X-91"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/ItemSellerTradeParty/DefinedTradeContact/DepartmentName" id="BT-X-574-1"/>
@@ -8877,8 +9684,10 @@
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/NetPriceProductTradePrice/IncludedTradeTax/CategoryCode" id="BT-X-40"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/NetPriceProductTradePrice/IncludedTradeTax/ExemptionReason" id="BT-X-39"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/NetPriceProductTradePrice/IncludedTradeTax/ExemptionReasonCode" id="BT-X-41"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/NetPriceProductTradePrice/IncludedTradeTax/GrandTotalAmount" id="BT-X-619"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/NetPriceProductTradePrice/IncludedTradeTax/RateApplicablePercent" id="BT-X-42"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/NetPriceProductTradePrice/IncludedTradeTax/TypeCode" id="BT-X-38"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/NetPriceProductTradePrice/TypeCode" id="BT-X-618"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/QuotationReferencedDocument" id="BG-X-47"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/QuotationReferencedDocument/FormattedIssueDateTime" id="BT-X-312-00"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/QuotationReferencedDocument/FormattedIssueDateTime/DateTimeString" id="BT-X-312"/>
@@ -9008,6 +9817,9 @@
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ActualAmount" id="BT-136 / BT-141"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/BasisAmount" id="BT-137 / BT-142"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CalculationPercent" id="BT-138 / BT-143"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax" id="BT-X-625-00 / BT-X-626-00"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" id="BT-X-625 / BT-X-626"/>
+    <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode" id="BT-X-625-01 / BT-X-626-01"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator" id="BG-27-0 / BG-28-0"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator/Indicator" id="BG-27-1 / BG-28-1"/>
     <zv:b p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/Reason" id="BT-139 / BT-144"/>
@@ -9121,6 +9933,8 @@
     <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/ExemptionReason" k="true" id="BT-175"/>
     <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/ExemptionReasonCode" k="false" id="BT-174"/>
     <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/ExemptionReasonCode" k="true" id="BT-176"/>
+    <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" k="false" id="BT-X-627"/>
+    <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" k="true" id="BT-X-628"/>
     <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/RateApplicablePercent" k="false" id="BT-96"/>
     <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/RateApplicablePercent" k="true" id="BT-103"/>
     <zv:v p="SupplyChainTradeTransaction/ApplicableHeaderTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode" k="false" id="BT-95-0"/>
@@ -9145,6 +9959,12 @@
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/BasisAmount" k="true" id="BT-X-301"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CalculationPercent" k="false" id="BT-X-34"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CalculationPercent" k="true" id="BT-X-300"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax" k="false" id="BT-X-620-00"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax" k="true" id="BT-X-622-00"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" k="false" id="BT-X-620"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" k="true" id="BT-X-622"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax/TypeCode" k="false" id="BT-X-620-01"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/CategoryTradeTax/TypeCode" k="true" id="BT-X-622-01"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ChargeIndicator" k="false" id="BT-147-01"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ChargeIndicator" k="true" id="BT-X-302-01"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeAgreement/GrossPriceProductTradePrice/AppliedTradeAllowanceCharge/ChargeIndicator/Indicator" k="false" id="BT-147-02"/>
@@ -9165,6 +9985,12 @@
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/BasisAmount" k="true" id="BT-142"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CalculationPercent" k="false" id="BT-138"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CalculationPercent" k="true" id="BT-143"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax" k="false" id="BT-X-625-00"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax" k="true" id="BT-X-626-00"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" k="false" id="BT-X-625"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/GrandTotalAmount" k="true" id="BT-X-626"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode" k="false" id="BT-X-625-01"/>
+    <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/CategoryTradeTax/TypeCode" k="true" id="BT-X-626-01"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator" k="false" id="BG-27-0"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator" k="true" id="BG-28-0"/>
     <zv:v p="SupplyChainTradeTransaction/IncludedSupplyChainTradeLineItem/SpecifiedLineTradeSettlement/SpecifiedTradeAllowanceCharge/ChargeIndicator/Indicator" k="false" id="BG-27-1"/>

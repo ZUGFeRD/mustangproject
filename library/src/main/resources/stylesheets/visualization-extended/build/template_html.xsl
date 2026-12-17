@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ZUGFeRD 2.5.2 / Factur-X 1.09.2 - Profil EXTENDED - HTML-Visualisierung
+  ZUGFeRD 2.6.0 / Factur-X 1.10.0 - Profil EXTENDED - HTML-Visualisierung
   =====================================================================
   Wandelt eine ZUGFeRD/Factur-X CII-Rechnung (rsm:CrossIndustryInvoice) in
   eine lesbare HTML-Darstellung um. Alle im Profil EXTENDED vorgesehenen
@@ -484,6 +484,8 @@
               <xsl:if test="ram:ChargeIndicator/udt:Indicator='false'">&#8722;&#160;</xsl:if>
               <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ActualAmount"/></xsl:call-template>
             </strong>
+            <xsl:if test="ram:CategoryTradeTax/ram:GrandTotalAmount"><xsl:text> </xsl:text></xsl:if>
+            <xsl:apply-templates select="ram:CategoryTradeTax/ram:GrandTotalAmount" mode="inline"/>
           </div>
         </xsl:for-each>
         <details class="ldet">
@@ -499,17 +501,30 @@
         <xsl:call-template name="unitName"><xsl:with-param name="u" select="$dl/ram:BilledQuantity/@unitCode"/></xsl:call-template>
       </td>
       <td class="num">
-        <xsl:for-each select="$ag/ram:NetPriceProductTradePrice">
+        <xsl:for-each select="$ag/ram:NetPriceProductTradePrice[not(ram:TypeCode)]">
           <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
           <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
           <xsl:call-template name="perBasis"/>
         </xsl:for-each>
-        <xsl:for-each select="$ag/ram:GrossPriceProductTradePrice[normalize-space(ram:ChargeAmount) != normalize-space(../ram:NetPriceProductTradePrice/ram:ChargeAmount)]">
+        <xsl:for-each select="$ag/ram:GrossPriceProductTradePrice[not(ram:TypeCode)][normalize-space(ram:ChargeAmount) != normalize-space(../ram:NetPriceProductTradePrice[not(ram:TypeCode)]/ram:ChargeAmount)]">
           <div class="cd">
             <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.gross'"/></xsl:call-template>
             <xsl:text> </xsl:text>
             <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
+            <xsl:call-template name="perBasis"/>
+          </div>
+        </xsl:for-each>
+        <xsl:for-each select="$ag/ram:NetPriceProductTradePrice[ram:TypeCode] | $ag/ram:GrossPriceProductTradePrice[ram:TypeCode]">
+          <div class="cd">
+            <xsl:if test="self::ram:GrossPriceProductTradePrice">
+              <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.gross'"/></xsl:call-template>
+              <xsl:text>, </xsl:text>
+            </xsl:if>
+            <xsl:call-template name="codeOrRaw"><xsl:with-param name="list" select="'5387'"/><xsl:with-param name="v" select="ram:TypeCode"/></xsl:call-template>
+            <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:TypeCode"/></xsl:call-template>
+            <xsl:text> </xsl:text>
+            <xsl:call-template name="amt"><xsl:with-param name="n" select="ram:ChargeAmount"/></xsl:call-template>
             <xsl:call-template name="perBasis"/>
           </div>
         </xsl:for-each>
@@ -563,7 +578,7 @@
                     <xsl:call-template name="acReason"/>
                     <xsl:apply-templates select="ram:SequenceNumeric | ram:BasisQuantity" mode="inline"/>
                     <xsl:for-each select="ram:CategoryTradeTax">
-                      <xsl:apply-templates select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode" mode="inline"/>
+                      <xsl:apply-templates select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode | ram:GrandTotalAmount" mode="inline"/>
                     </xsl:for-each>
                   </td>
                   <td class="num"><xsl:call-template name="amt"><xsl:with-param name="n" select="ram:BasisAmount"/></xsl:call-template></td>
@@ -610,7 +625,10 @@
             <tbody>
               <xsl:for-each select="$S/ram:SpecifiedLogisticsServiceCharge">
                 <tr>
-                  <td class="wide"><xsl:value-of select="ram:Description"/><xsl:call-template name="bt"><xsl:with-param name="n" select="ram:Description"/></xsl:call-template></td>
+                  <td class="wide">
+                    <xsl:value-of select="ram:Description"/><xsl:call-template name="bt"><xsl:with-param name="n" select="ram:Description"/></xsl:call-template>
+                    <xsl:apply-templates select="ram:AppliedTradeTax/ram:GrandTotalAmount" mode="inline"/>
+                  </td>
                   <td class="num">
                     <xsl:for-each select="ram:AppliedTradeTax">
                       <div>
@@ -658,7 +676,7 @@
                     <xsl:call-template name="bt"><xsl:with-param name="n" select="ram:CategoryCode"/></xsl:call-template>
                     <xsl:apply-templates select="ram:TypeCode[. != 'VAT'] | ram:ExemptionReason | ram:ExemptionReasonCode
                                                | ram:LineTotalBasisAmount | ram:AllowanceChargeBasisAmount
-                                               | ram:TaxPointDate | ram:DueDateTypeCode" mode="inline"/>
+                                               | ram:TaxPointDate | ram:DueDateTypeCode | ram:GrandTotalAmount" mode="inline"/>
                   </td>
                   <td class="num">
                     <xsl:if test="ram:RateApplicablePercent">
@@ -787,7 +805,7 @@
   <xsl:template name="footer">
     <footer class="foot">
       <xsl:call-template name="t"><xsl:with-param name="k" select="'ui.footer'"/></xsl:call-template>
-      <xsl:text> · ZUGFeRD 2.5.2 / Factur-X 1.09.2 · </xsl:text>
+      <xsl:text> · ZUGFeRD 2.6.0 / Factur-X 1.10.0 · </xsl:text>
       <xsl:call-template name="profileName"/>
       <xsl:if test="$MV != ''">
         <xsl:text> · </xsl:text>
