@@ -26,6 +26,9 @@ package org.mustangproject.ZUGFeRD;
  * @author jstaerk
  **/
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
@@ -175,6 +178,16 @@ public interface IZUGFeRDExportableItem extends IAbsoluteValueProvider {
 		return null;
 	}
 
+	/**
+	 * LocalDate variant of {@link #getDetailedDeliveryPeriodFrom()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDetailedDeliveryPeriodFromAsLocalDate() {
+		return DateConversion.toLocalDate(getDetailedDeliveryPeriodFrom());
+	}
+
 	/***
 	 * specifies the item level delivery period (there is also one on document level),
 	 * this will be included in a BillingSpecifiedPeriod element
@@ -182,6 +195,16 @@ public interface IZUGFeRDExportableItem extends IAbsoluteValueProvider {
 	 */
 	default Date getDetailedDeliveryPeriodTo() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getDetailedDeliveryPeriodTo()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDetailedDeliveryPeriodToAsLocalDate() {
+		return DateConversion.toLocalDate(getDetailedDeliveryPeriodTo());
 	}
 
 	/***
@@ -272,6 +295,16 @@ public interface IZUGFeRDExportableItem extends IAbsoluteValueProvider {
 	@Deprecated(forRemoval = true, since = "2.24.1")
 	default Date getDeliveryNoteReferencedDocumentDate() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getDeliveryNoteReferencedDocumentDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getDeliveryNoteReferencedDocumentDateAsLocalDate() {
+		return DateConversion.toLocalDate(getDeliveryNoteReferencedDocumentDate());
 	}
 
 	/**

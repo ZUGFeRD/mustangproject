@@ -15,6 +15,9 @@
  */
 package org.mustangproject.ZUGFeRD;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.util.Date;
 
@@ -101,6 +104,16 @@ public interface IZUGFeRDTradeTax {
 	 */
 	default Date getTaxPointDate() {
 		return null;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getTaxPointDate()}, converted in the default zone, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	default LocalDate getTaxPointDateAsLocalDate() {
+		return DateConversion.toLocalDate(getTaxPointDate());
 	}
 
 	/***

@@ -1,6 +1,9 @@
 package org.mustangproject;
 
+import org.mustangproject.util.DateConversion;
+import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.mustangproject.ZUGFeRD.IZUGFeRDCashDiscount;
@@ -116,13 +119,34 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 	 * @param dueDate the date until which the discount may be deducted
 	 * @return fluent setter
 	 */
+	@JsonSetter
 	public CashDiscount setDueDate(Date dueDate) {
 		this.dueDate = dueDate;
 		return this;
 	}
 
+	/**
+	 * LocalDate variant of {@link #setDueDate(Date)}, converted at midnight of the default zone, see {@link DateConversion}
+	 *
+	 * @param dueDate the day, may be null
+	 * @return fluent setter
+	 */
+	public CashDiscount setDueDate(LocalDate dueDate) {
+		return setDueDate(DateConversion.toDate(dueDate));
+	}
+
 	public Date getDueDate() {
 		return dueDate;
+	}
+
+	/**
+	 * LocalDate variant of {@link #getDueDate()}, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	public LocalDate getDueDateAsLocalDate() {
+		return DateConversion.toLocalDate(getDueDate());
 	}
 
 
@@ -181,14 +205,35 @@ public class CashDiscount implements IZUGFeRDCashDiscount {
 		return basisDateTime;
 	}
 
+	/**
+	 * LocalDate variant of {@link #getBasisDateTime()}, see {@link DateConversion}
+	 *
+	 * @return the calendar day, or null
+	 */
+	@JsonIgnore
+	public LocalDate getBasisDateTimeAsLocalDate() {
+		return DateConversion.toLocalDate(getBasisDateTime());
+	}
+
 	/***
 	 * set the date on which the cash discount date is calculated
 	 * @param basisDateTime the date value
 	 * @return fluent setter
 	 */
+	@JsonSetter
 	public CashDiscount setBasisDateTime(Date basisDateTime) {
 		this.basisDateTime = basisDateTime;
 		return this;
+	}
+
+	/**
+	 * LocalDate variant of {@link #setBasisDateTime(Date)}, converted at midnight of the default zone, see {@link DateConversion}
+	 *
+	 * @param basisDateTime the day, may be null
+	 * @return fluent setter
+	 */
+	public CashDiscount setBasisDateTime(LocalDate basisDateTime) {
+		return setBasisDateTime(DateConversion.toDate(basisDateTime));
 	}
 
 	/***
