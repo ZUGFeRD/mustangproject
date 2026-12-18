@@ -30,11 +30,13 @@ import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.dom4j.Document;
@@ -371,12 +373,7 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 
 
 		if (profile == Profiles.getByName("XRechnung") && trans.getCashDiscounts() != null && trans.getCashDiscounts().length > 0) {
-			for (IZUGFeRDCashDiscount discount : trans.getCashDiscounts() ) {
-				if (paymentTermsDescription == null) {
-					paymentTermsDescription = "";
-				}
-				paymentTermsDescription += discount.getAsXRechnung();
-			}
+			paymentTermsDescription = addXRechnungCashDiscounts(paymentTermsDescription, trans.getCashDiscounts());
 		} else if (paymentTermsDescription == null
 			&& !DocumentCodeTypeConstants.CORRECTEDINVOICE.equals(trans.getDocumentCode())
 			&& !DocumentCodeTypeConstants.CREDITNOTE.equals(trans.getDocumentCode()) ) {
@@ -1308,6 +1305,34 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 			.ifPresent(note -> includedNotes.add(IncludedNote.unspecifiedNote(note)));
 
 		return includedNotes.stream().map(IncludedNote::toCiiXml).collect(Collectors.joining(""));
+	}
+
+	/***
+	 * appends one #SKONTO# line per cash discount to the payment terms text (BT-20) of an XRechnung.
+	 * BR-DE-18: every Skonto entry starts with a # and ends with a line break, so a free text that does not end with
+	 * a line break gets one before the first Skonto line; otherwise e.g. "Zahlbar in 30 Tagen#SKONTO#..." would not
+	 * start a line and is not read as a cash discount. A #SKONTO# line that is already a line of the given text (e.g. in
+	 * an invoice that was imported from UBL, where the text keeps its #SKONTO# lines) is not written a second time.
+	 *
+	 * @param description the free text of the payment terms, may be null
+	 * @param cashDiscounts the cash discounts to add
+	 * @return the payment terms text including the #SKONTO# lines
+	 */
+	private static String addXRechnungCashDiscounts(String description, IZUGFeRDCashDiscount[] cashDiscounts) {
+		StringBuilder terms = new StringBuilder(description == null ? "" : description);
+		Set<String> linesOfDescription = Arrays.stream(terms.toString().split("\\r?\\n"))
+			.map(String::trim).collect(Collectors.toSet());
+		for (IZUGFeRDCashDiscount discount : cashDiscounts) {
+			String skontoLine = discount.getAsXRechnung();
+			if (linesOfDescription.contains(skontoLine.trim())) {
+				continue;
+			}
+			if (terms.length() > 0 && terms.charAt(terms.length() - 1) != '\n') {
+				terms.append('\n');
+			}
+			terms.append(skontoLine);
+		}
+		return terms.toString();
 	}
 
 	private String buildPaymentTermsXml(Profile profile) {
