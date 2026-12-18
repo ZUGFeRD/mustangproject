@@ -8,6 +8,7 @@ import org.mustangproject.Invoice;
 import org.mustangproject.SchemedID;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.ParseException;
@@ -329,5 +330,34 @@ public class ImportFixesTest {
 		assertEquals("Test header delivery recipient", invoice.getDeliveryAddress().getName());
 		assertEquals("Example Street 3", invoice.getDeliveryAddress().getStreet());
 		assertEquals("Example City", invoice.getDeliveryAddress().getLocation());
+	}
+
+	private static String withGrossPriceAllowanceCharge(String allowanceCharge) throws IOException {
+		return replaceOnce(readResource("cii/minimalDebit.xml"),
+			"<ram:NetPriceProductTradePrice>",
+			"<ram:GrossPriceProductTradePrice><ram:ChargeAmount>9.9000</ram:ChargeAmount>"
+				+ "<ram:AppliedTradeAllowanceCharge>" + allowanceCharge + "</ram:AppliedTradeAllowanceCharge>"
+				+ "</ram:GrossPriceProductTradePrice><ram:NetPriceProductTradePrice>");
+	}
+
+	@Test
+	public void testEmptyGrossPriceAllowanceIsIgnored() throws Exception {
+		String xml = withGrossPriceAllowanceCharge(
+			"<ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator>");
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals(0, new BigDecimal("9.9").compareTo(invoice.getZFItems()[0].getPrice()));
+	}
+
+	@Test
+	public void testPercentualGrossPriceAllowanceDoesNotThrow() throws Exception {
+		String xml = withGrossPriceAllowanceCharge(
+			"<ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator>"
+				+ "<ram:CalculationPercent>10</ram:CalculationPercent>");
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertNotNull(invoice.getZFItems()[0].getPrice());
 	}
 }
