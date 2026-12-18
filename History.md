@@ -1,5 +1,6 @@
 - #1375
-- 
+- updated visualization fopr zf 2.6
+- #1389
 
 2.28.0
 =======
