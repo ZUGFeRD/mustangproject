@@ -1,6 +1,8 @@
 - #1375
-- updated visualization fopr zf 2.6
+- updated visualization for zf 2.6
 - #1389
+- CLI combine: ZUGFeRD 2 PDFs follow the Factur-X hybrid conventions (factur-x.xml, fx:, Version 1.0), and the XMP ConformanceLevel follows the profile of the embedded XML
+- 
 
 2.28.0
 =======
