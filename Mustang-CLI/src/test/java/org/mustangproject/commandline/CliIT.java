@@ -1,5 +1,6 @@
 package org.mustangproject.commandline;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedReader;
@@ -61,6 +62,38 @@ public class CliIT {
 			System.out.println(result);
 		}
 		assertTrue(Files.readString(output).contains("Invoice"));
+	}
+
+	/**
+	 * ZUGFeRD 2 (since 2.1) uses the Factur-X conventions for the hybrid PDF, and the XMP
+	 * ConformanceLevel has to match the profile of the embedded XML (Factur-X BR-HYBRID-04 to -15).
+	 */
+	@Test
+	public void testCombineZF2UsesFacturXConventions() throws Exception {
+		Path output = Paths.get("target/combined-zf2.pdf");
+		Files.deleteIfExists(output);
+		String configuredJar = System.getProperty("cli.jar");
+		Path jar = configuredJar != null ? Paths.get(configuredJar)
+			: Files.newDirectoryStream(Paths.get("target"), "Mustang-CLI-*.jar").iterator().next();
+		// cii.xml declares EN 16931, EXTENDED is requested on purpose
+		ProcessBuilder pb = new ProcessBuilder("java", "-jar", jar.toString(),
+			"--action", "combine", "--source", "src/test/resources/EmptyPDFA1.pdf",
+			"--source-xml", "src/test/resources/cii.xml", "--out", output.toString(),
+			"--format", "zf", "--version", "2", "--profile", "T", "--no-additional-attachments",
+			"--disable-file-logging");
+		pb.redirectErrorStream(true);
+		Process process = pb.start();
+		String result = getOutput(process);
+		process.waitFor(30, TimeUnit.SECONDS);
+		System.out.println(result);
+		assertTrue(result.contains("Using EN16931"), "mismatching profile is reported");
+
+		String pdf = new String(Files.readAllBytes(output), java.nio.charset.StandardCharsets.ISO_8859_1);
+		assertTrue(pdf.contains("(factur-x.xml)"), "embedded file is named factur-x.xml");
+		assertFalse(pdf.contains("zugferd-invoice.xml"), "no ZUGFeRD 2.0 file name");
+		assertTrue(pdf.contains("urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"), "Factur-X XMP namespace");
+		assertTrue(pdf.contains("fx:ConformanceLevel>EN 16931<"), "XMP ConformanceLevel matches the XML");
+		assertTrue(pdf.contains("fx:Version>1.0<"), "XMP version is 1.0");
 	}
 
 	private String getOutput(Process process) throws IOException {
