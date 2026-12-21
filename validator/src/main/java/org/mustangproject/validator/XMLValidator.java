@@ -12,6 +12,7 @@ import java.nio.file.Paths;
 import java.text.ParseException;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -454,8 +455,7 @@ public class XMLValidator extends Validator {
 			} catch (final IrrecoverableValidationError er) {
 				throw er;
 			} catch (final Exception e) {
-				final ValidationResultItem vri = new ValidationResultItem(ESeverity.exception, e.getMessage()).setSection(22)
-					.setPart(EPart.fx);
+				final ValidationResultItem vri = new ValidationResultItem(ESeverity.exception, e.getMessage()).setSection(22).setPart(EPart.fx);
 				final StringWriter sw = new StringWriter();
 				final PrintWriter pw = new PrintWriter(sw);
 				e.printStackTrace(pw);
@@ -548,7 +548,7 @@ public class XMLValidator extends Validator {
 		}
 
 		// build a map of line ID to item for quick lookup
-		java.util.HashMap<String, IZUGFeRDExportableItem> itemMap = new java.util.HashMap<>();
+		HashMap<String, IZUGFeRDExportableItem> itemMap = new HashMap<>();
 		for (IZUGFeRDExportableItem item : items) {
 			if (item.getId() != null) {
 				itemMap.put(item.getId(), item);

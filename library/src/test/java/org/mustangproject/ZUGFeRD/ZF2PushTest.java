@@ -1406,7 +1406,7 @@ public class ZF2PushTest extends ResourceCase {
 		BigDecimal itemAmount = new BigDecimal("100.00");
 
 		Invoice invoice = new Invoice()
-			.setDueDate(new java.util.Date()).setIssueDate(new java.util.Date()).setDeliveryDate(new java.util.Date())
+			.setDueDate(new Date()).setIssueDate(new Date()).setDeliveryDate(new Date())
 			.setSender(sender)
 			.setRecipient(recipient)
 			.setDeliveryAddress(recipient)

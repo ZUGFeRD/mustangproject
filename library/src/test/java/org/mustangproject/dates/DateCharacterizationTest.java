@@ -22,6 +22,7 @@ import org.mustangproject.ZUGFeRD.ZUGFeRDImporter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -95,7 +96,7 @@ class DateCharacterizationTest {
 		// terms exist: CII has only one place for a due date, the payment terms, and those then
 		// write their own due date (17). The logistics service charge tax point date (29) is
 		// written, although the Schematron marks it as not used as well.
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240101"),
 			dateTime(LINE + "SpecifiedLineTradeAgreement/SellerOrderReferencedDocument/FormattedIssueDateTime", "20240124"),
 			dateTime(LINE + "SpecifiedLineTradeAgreement/BuyerOrderReferencedDocument/FormattedIssueDateTime", "20240120"),
@@ -129,7 +130,7 @@ class DateCharacterizationTest {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("zones")
 	void exportZugferd2EN16931AndXRechnung(ZoneId zone) throws Exception {
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240101"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/StartDateTime", "20240108"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/EndDateTime", "20240109"),
@@ -155,7 +156,7 @@ class DateCharacterizationTest {
 		// written as requested delivery date, and the buyer order date (12) is missing,
 		// although Order-X has both. No test validates the generated Order-X against the
 		// schema, which is a big part of why this went unnoticed.
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240101"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/StartDateTime", "20240108"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/EndDateTime", "20240109"),
@@ -178,7 +179,7 @@ class DateCharacterizationTest {
 		// which makes the output schema-invalid (not caught because no test validates against
 		// the schema, see exportOrderX). The buyer order (12), seller order (21) and contract
 		// (16) dates are missing, although Order-X has them.
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240101"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/StartDateTime", "20240108"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/EndDateTime", "20240109"),
@@ -196,7 +197,7 @@ class DateCharacterizationTest {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("zones")
 	void exportDeliverX(ZoneId zone) throws Exception {
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240101"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/StartDateTime", "20240108"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/EndDateTime", "20240109"),
@@ -212,7 +213,7 @@ class DateCharacterizationTest {
 		// written, although ZUGFeRD 1 has fields for them. Without explicit payment terms the
 		// due date (2) only appears in the payment terms text, not as a date, see
 		// exportZugferd1WithEveryDateField.
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("HeaderExchangedDocument/IssueDateTime", "20240101"),
 			dateTime("SpecifiedSupplyChainTradeTransaction/ApplicableSupplyChainTradeDelivery/ActualDeliverySupplyChainEvent/OccurrenceDateTime", "20240103"),
 			text("SpecifiedSupplyChainTradeTransaction/ApplicableSupplyChainTradeSettlement/SpecifiedTradePaymentTerms/Description", "Zahlbar ohne Abzug bis 02.01.2024"));
@@ -235,7 +236,7 @@ class DateCharacterizationTest {
 		// date is written, although ZUGFeRD 1 has fields for the billing periods (6-9) and for
 		// the issue dates of referenced documents such as buyer order, contract, delivery note
 		// and despatch advice.
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("HeaderExchangedDocument/IssueDateTime", "20240101"),
 			dateTime("SpecifiedSupplyChainTradeTransaction/ApplicableSupplyChainTradeDelivery/ActualDeliverySupplyChainEvent/OccurrenceDateTime", "20240103"),
 			dateTime("SpecifiedSupplyChainTradeTransaction/ApplicableSupplyChainTradeSettlement/SpecifiedTradePaymentTerms/DueDateDateTime", "20240117"),
@@ -250,7 +251,7 @@ class DateCharacterizationTest {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("zones")
 	void exportUblDespatchAdvice(ZoneId zone) throws Exception {
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			text("IssueDate", "2024-01-01"),
 			text("Shipment/Delivery/ActualDeliveryDate", "2024-01-03"));
 		runInZone(zone, () -> assertEquals(expected, dates(export(new UBLDAPullProvider(), basicDatesInvoice()))));
@@ -268,13 +269,13 @@ class DateCharacterizationTest {
 			.setRecipient(recipient())
 			.setNumber("INV-3")
 			.addItem(item())));
-		assertEquals(List.of(
+		assertEquals(Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240303"),
 			dateTime(DELIVERY + "ActualDeliverySupplyChainEvent/OccurrenceDateTime", "20240317"),
 			text(SETTLEMENT + "SpecifiedTradePaymentTerms/Description", "Please remit until 10.03.2024"),
 			dateTime(SETTLEMENT + "SpecifiedTradePaymentTerms/DueDateDateTime", "20240310")),
 			inZone(UTC, export));
-		assertEquals(List.of(
+		assertEquals(Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240304"),
 			dateTime(DELIVERY + "ActualDeliverySupplyChainEvent/OccurrenceDateTime", "20240318"),
 			text(SETTLEMENT + "SpecifiedTradePaymentTerms/Description", "Please remit until 11.03.2024"),
@@ -346,7 +347,7 @@ class DateCharacterizationTest {
 	void importAndExportRealFacturXKeepsEveryDate(ZoneId zone) throws Exception {
 		// third-party input instead of XML generated by this library
 		String source = readResource("factur-x.xml");
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20201121"),
 			dateTime(DELIVERY + "ActualDeliverySupplyChainEvent/OccurrenceDateTime", "20201110"),
 			text(SETTLEMENT + "SpecifiedTradePaymentTerms/Description", "Zahlbar ohne Abzug bis 12.12.2020"),
@@ -513,7 +514,7 @@ class DateCharacterizationTest {
 		// CURRENT BEHAVIOUR: setBuyerOrderReferencedDocumentIssueDateTime is not deprecated, although
 		// its getter and all other date setters of this kind were deprecated in the same refactoring
 		// (probably an oversight).
-		List<String> expected = List.of(
+		List<String> expected = Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20240101"),
 			dateTime(LINE + "SpecifiedLineTradeDelivery/DeliveryNoteReferencedDocument/FormattedIssueDateTime", "20240110"),
 			dateTime(AGREEMENT + "BuyerOrderReferencedDocument/FormattedIssueDateTime", "20240112"),
@@ -673,7 +674,7 @@ class DateCharacterizationTest {
 		// Stored JSON holds epoch millis: midnight in Berlin is 23:00 UTC of the previous day,
 		// so reading it in UTC and exporting it writes the previous day for every date
 		String json = inZone(BERLIN, () -> new ObjectMapper().writeValueAsString(basicDatesInvoice()));
-		assertEquals(List.of(
+		assertEquals(Arrays.asList(
 			dateTime("ExchangedDocument/IssueDateTime", "20231231"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/StartDateTime", "20240107"),
 			dateTime(LINE + "SpecifiedLineTradeSettlement/BillingSpecifiedPeriod/EndDateTime", "20240108"),
