@@ -213,6 +213,9 @@ public class Item implements IZUGFeRDExportableItem {
 						String basisAmountString = gpptpAtacNodes.getAsStringOrNull("BasisAmount");
 						String reason = gpptpAtacNodes.getAsStringOrNull("Reason");
 						String reasonCode = gpptpAtacNodes.getAsStringOrNull("ReasonCode");
+						if (amountString == null && percentString == null) {
+							return;
+						}
 						Allowance allowance = new Allowance();
 						Charge charge = new Charge();
 						if (amountString != null) {
@@ -238,10 +241,14 @@ public class Item implements IZUGFeRDExportableItem {
 
 						if (isChargeString.equalsIgnoreCase("false")) {
 							product.addAllowance(allowance);
-							setPrice(getPrice().add(allowance.getTotalAmount()));
+							if (allowance.getTotalAmount() != null) {
+								setPrice(getPrice().add(allowance.getTotalAmount()));
+							}
 						} else {
 							product.addCharge(charge);
-							setPrice(getPrice().subtract(charge.getTotalAmount()));
+							if (charge.getTotalAmount() != null) {
+								setPrice(getPrice().subtract(charge.getTotalAmount()));
+							}
 						}
 					})));
 			icnm.getAllNodes("AdditionalReferencedDocument").map(ReferencedDocument::fromNode).forEach(this::addReferencedDocument);
