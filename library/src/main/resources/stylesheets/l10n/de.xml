@@ -215,6 +215,7 @@
   <entry key="xr:Third_party_payment_amount" id="BT-DEX-002">Betrag der Fremdforderung</entry>
   <entry key="xr:Third_party_payment_description" id="BT-DEX-003">Beschreibung der Fremdforderung</entry>
   <entry key="uebersicht">Daten der E-Rechnung</entry>
+  <entry key="uebersichtGutschrift">Daten der E-Gutschrift</entry>
   <entry key="uebersichtKaeufer" id="BG-7">Informationen zum Käufer</entry>
   <entry key="uebersichtRechnungsempfaenger" id="BG-X-36">Abweichender Rechnungsempfänger</entry>
   <entry key="uebersichtVerkaeufer" id="BG-4">Informationen zum Verkäufer</entry>

@@ -129,9 +129,9 @@ public class ZUGFeRDVisualizer {
 				applyCIIXSLT(xmlContentStream, htmlOutput, lang);
 				return htmlOutput.toString(StandardCharsets.UTF_8);
 			} else if (thestandard == EStandard.UBL) {
-				applyUBL2XSLT(xmlContentStream, htmlOutput);
+				applyUBL2XSLT(xmlContentStream, htmlOutput, lang);
 			} else if (thestandard == EStandard.UBL_CREDITNOTE) {
-				applyUBLCreditNote2XSLT(xmlContentStream, htmlOutput);
+				applyUBLCreditNote2XSLT(xmlContentStream, htmlOutput, lang);
 			} else if (thestandard == EStandard.ORDER_X) {
 				applyCIO2XSLT(xmlContentStream, htmlOutput);
 			} else {
@@ -191,9 +191,9 @@ public class ZUGFeRDVisualizer {
 		}
 		ByteArrayOutputStream iaos = new ByteArrayOutputStream();
 		if (theStandard == EStandard.UBL) {
-			applyUBL2XSLT(is, iaos);
+			applyUBL2XSLT(is, iaos, lang);
 		} else if (theStandard == EStandard.UBL_CREDITNOTE) {
-			applyUBLCreditNote2XSLT(is, iaos);
+			applyUBLCreditNote2XSLT(is, iaos, lang);
 		} else {
 			throw new TransformerException("PDF rendering is not supported for " + theStandard);
 		}
@@ -304,12 +304,36 @@ public class ZUGFeRDVisualizer {
 
 	protected void applyUBL2XSLT(final InputStream xmlFile, final OutputStream htmlOutStream)
 		throws TransformerException {
-		transform(XSL_UBL, xmlFile, htmlOutStream);
+		applyUBL2XSLT(xmlFile, htmlOutStream, Language.DE);
+	}
+
+	/***
+	 * transforms a UBL invoice into the intermediate XRechnung-like XML
+	 * @param xmlFile the UBL XML
+	 * @param htmlOutStream where the intermediate XML is written to
+	 * @param lang language of the code names in the intermediate XML (e.g. country names), null defaults to German
+	 * @throws TransformerException if the transformation fails
+	 */
+	protected void applyUBL2XSLT(final InputStream xmlFile, final OutputStream htmlOutStream, Language lang)
+		throws TransformerException {
+		transform(XSL_UBL, xmlFile, htmlOutStream, lang);
 	}
 
 	protected void applyUBLCreditNote2XSLT(final InputStream xmlFile, final OutputStream htmlOutStream)
 		throws TransformerException {
-		transform(XSL_UBL_CREDITNOTE, xmlFile, htmlOutStream);
+		applyUBLCreditNote2XSLT(xmlFile, htmlOutStream, Language.DE);
+	}
+
+	/***
+	 * transforms a UBL credit note into the intermediate XRechnung-like XML
+	 * @param xmlFile the UBL XML
+	 * @param htmlOutStream where the intermediate XML is written to
+	 * @param lang language of the code names in the intermediate XML (e.g. country names), null defaults to German
+	 * @throws TransformerException if the transformation fails
+	 */
+	protected void applyUBLCreditNote2XSLT(final InputStream xmlFile, final OutputStream htmlOutStream, Language lang)
+		throws TransformerException {
+		transform(XSL_UBL_CREDITNOTE, xmlFile, htmlOutStream, lang);
 	}
 
 	protected void applyZF1XSLT(final InputStream xmlFile, final OutputStream htmlOutStream)
@@ -340,6 +364,12 @@ public class ZUGFeRDVisualizer {
 
 	private static void transform(String stylesheet, InputStream xmlFile, OutputStream out) throws TransformerException {
 		templates(stylesheet, false).newTransformer().transform(new StreamSource(xmlFile), new StreamResult(out));
+	}
+
+	private static void transform(String stylesheet, InputStream xmlFile, OutputStream out, Language lang) throws TransformerException {
+		Transformer transformer = templates(stylesheet, false).newTransformer();
+		transformer.setParameter("lang", (lang == null ? Language.DE : lang).name().toLowerCase());
+		transformer.transform(new StreamSource(xmlFile), new StreamResult(out));
 	}
 
 	private static Templates templates(String path, boolean withSystemId) throws TransformerException {

@@ -651,6 +651,50 @@ public class VisualizationTest extends ResourceCase {
 		}
 	}
 
+	/**
+	 * a UBL credit note is headed as such and shows the country names in the requested language,
+	 * like the CII visualization
+	 */
+	@Test
+	public void testPDFVisualizationUBLCreditNoteLocalized() throws IOException {
+		String xml = Files.readString(getResourceAsFile("ubl/UBL-CreditNote-2.1-Example.ubl.xml").toPath());
+		// BT-3, which the example lacks
+		String creditNote = xml.replaceFirst("<cbc:Note ", "<cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode><cbc:Note ");
+		assertFalse(creditNote.equals(xml), "BT-3 not added to the test credit note");
+
+		// PDFBox may extract a gap in the text as several spaces
+		String fr = pdfText(new ZUGFeRDVisualizer().toPDF(creditNote, Language.FR)).replaceAll("\\s+", " ");
+		assertTrue(fr.contains("Données de l'avoir électronique"), "credit note heading");
+		assertTrue(fr.contains("DK (Danemark)"), "French country name");
+		assertTrue(fr.contains("BE (Belgique)"), "French country name");
+		assertFalse(fr.contains("Données de la facture électronique"));
+		assertFalse(fr.contains("Dänemark"));
+		assertFalse(fr.contains("Belgien"));
+
+		String en = pdfText(new ZUGFeRDVisualizer().toPDF(creditNote, Language.EN)).replaceAll("\\s+", " ");
+		assertTrue(en.contains("DK (Denmark)"), "English country name");
+		assertTrue(en.contains("BE (Belgium)"), "English country name");
+		assertFalse(en.contains("Dänemark"));
+
+		String de = pdfText(new ZUGFeRDVisualizer().toPDF(creditNote, Language.DE)).replaceAll("\\s+", " ");
+		// the heading font draws "ft" as a ligature, which is not extracted as text
+		assertTrue(de.contains("Daten der E-Gutschri"), "credit note heading");
+		assertFalse(de.contains("Daten der E-Rechnung"));
+		assertTrue(de.contains("DK (Dänemark)"), "German country name");
+		assertTrue(de.contains("BE (Belgien)"), "German country name");
+	}
+
+	@Test
+	public void testPDFVisualizationUBLInvoiceFrench() throws IOException {
+		String xml = Files.readString(getResourceAsFile("ubl/01.01a-INVOICE.ubl.xml").toPath());
+
+		String fr = pdfText(new ZUGFeRDVisualizer().toPDF(xml, Language.FR)).replaceAll("\\s+", " ");
+		// an invoice (380) keeps the invoice heading
+		assertTrue(fr.contains("Données de la facture électronique"));
+		assertTrue(fr.contains("DE (Allemagne)"), "French country name");
+		assertFalse(fr.contains("Deutschland"));
+	}
+
 	@Test
 	public void testPDFVisualizationSameInstance() {
 		File UBLcreditNoteinputFile = getResourceAsFile("ubl/UBL-CreditNote-2.1-Example.ubl.xml");

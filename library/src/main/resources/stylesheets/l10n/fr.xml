@@ -212,6 +212,7 @@
   <entry key="xr:Third_party_payment_amount" id="BT-DEX-002">Montant de la créance tierce</entry>
   <entry key="xr:Third_party_payment_description" id="BT-DEX-003">Description de la créance tierce</entry>
   <entry key="uebersicht">Données de la facture électronique</entry>
+  <entry key="uebersichtGutschrift">Données de l'avoir électronique</entry>
   <entry key="uebersichtKaeufer" id="BG-7">Informations sur l'acheteur</entry>
   <entry key="uebersichtRechnungsempfaenger" id="BG-X-36">Destinataire de la facture</entry>
   <entry key="uebersichtVerkaeufer" id="BG-4">Informations sur le vendeur</entry>
