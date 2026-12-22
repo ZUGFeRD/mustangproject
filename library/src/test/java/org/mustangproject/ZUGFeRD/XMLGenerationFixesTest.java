@@ -253,4 +253,31 @@ public class XMLGenerationFixesTest {
 
 		assertThat(xml).valueByXPath("string(//*[local-name()='OrderReference']/*[local-name()='ID'])").isEqualTo("ORDER-4711");
 	}
+
+	@Test
+	public void testLineShipToIsWrittenOnItsLineInExtended() {
+		String xml = generate(createInvoiceWithLineShipTo(), "EXTENDED");
+
+		String lines = "//*[local-name()='IncludedSupplyChainTradeLineItem']";
+		String lineShipTo = "/*[local-name()='SpecifiedLineTradeDelivery']/*[local-name()='ShipToTradeParty']";
+		assertThat(xml).valueByXPath("count(" + lines + lineShipTo + ")").asInt().isEqualTo(1);
+		assertThat(xml).valueByXPath("string(" + lines + "[2]" + lineShipTo + "/*[local-name()='ID'])").isEqualTo("SITE-A");
+		assertThat(xml).valueByXPath("string(" + lines + "[2]" + lineShipTo + "/*[local-name()='Name'])").isEqualTo("Site A");
+		assertThat(xml).valueByXPath("local-name(" + lines + "[2]" + lineShipTo + "/preceding-sibling::*[1])").isEqualTo("BilledQuantity");
+		assertThat(xml).valueByXPath("local-name(" + lines + "[2]" + lineShipTo + "/following-sibling::*[1])").isEqualTo("DespatchAdviceReferencedDocument");
+	}
+
+	@Test
+	public void testLineShipToIsNotWrittenInEN16931() {
+		String xml = generate(createInvoiceWithLineShipTo(), "EN16931");
+
+		assertThat(xml).valueByXPath("count(//*[local-name()='SpecifiedLineTradeDelivery']/*[local-name()='ShipToTradeParty'])").asInt().isEqualTo(0);
+	}
+
+	private Invoice createInvoiceWithLineShipTo() {
+		TradeParty shipTo = new TradeParty("Site A", "3 Street", "10115", "Berlin", "DE").setID("SITE-A");
+		return createInvoice().addItem(new Item(new Product("Testprodukt 2", "", "C62", new BigDecimal("19")), new BigDecimal("10.00"), BigDecimal.ONE)
+			.setLineShipTo(shipTo)
+			.setDespatchAdviceReferencedDocument(new ReferencedDocument("DA-1")));
+	}
 }
