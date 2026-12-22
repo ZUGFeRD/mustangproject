@@ -42,6 +42,7 @@ If you set up a Maven project, you can reference the mustang artifact like this:
 Further docs on how to develop **with** mustang: 
  - [Usage examples](https://www.mustangproject.org/use/): Read and write electronic invoices.
  - [Mustang classes](https://www.mustangproject.org/invoice-class/): Using the mustang classes.
+ - [Browser CLI check (synthetic/desensitized invoices only)](https://socialistic.ai/en/skill/mustangproject-fbebca?utm_source=github&utm_medium=readme&utm_campaign=20261208-gov-doc-application-prep&utm_content=hyperlink): Try the headless CLI validator/converter workflow online with no local JDK/Maven setup (separate from the local jar/Maven path; does not replace `mustangproject.org`).
 
 Contact
 -----
