@@ -50,6 +50,7 @@ public class Item implements IZUGFeRDExportableItem {
 	protected String parentLineID;
 	protected String lineStatusReasonCode;
  	protected TradeParty lineSeller;
+	protected TradeParty lineShipTo;
 	protected ReferencedDocument despatchAdviceReferencedDocument;
 	protected ReferencedDocument deliveryNoteReferencedDocument;
 
@@ -267,6 +268,17 @@ public class Item implements IZUGFeRDExportableItem {
 				}
 			});
 
+		itemMap.getAsNodeMap("SpecifiedLineTradeDelivery").flatMap(icnm -> icnm.getNode("ShipToTradeParty")).ifPresent(shipTo -> setLineShipTo(new TradeParty(new NodeList() {
+			@Override
+			public Node item(int index) {
+				return index == 0 ? shipTo : null;
+			}
+
+			@Override
+			public int getLength() {
+				return 1;
+			}
+		})));
 		itemMap.getAsNodeMap("SpecifiedLineTradeDelivery").flatMap(icnm -> icnm.getNode("DespatchAdviceReferencedDocument")).map(ReferencedDocument::fromNode).ifPresent(this::setDespatchAdviceReferencedDocument);
 		itemMap.getAsNodeMap("SpecifiedLineTradeDelivery").flatMap(icnm -> icnm.getNode("DeliveryNoteReferencedDocument")).map(ReferencedDocument::fromNode).ifPresent(this::setDeliveryNoteReferencedDocument);
 /*
@@ -965,6 +977,16 @@ public class Item implements IZUGFeRDExportableItem {
 	@Override
 	public TradeParty getLineSeller() {
 		return this.lineSeller;
+	}
+
+	public Item setLineShipTo(TradeParty shipTo) {
+		this.lineShipTo = shipTo;
+		return this;
+	}
+
+	@Override
+	public TradeParty getLineShipTo() {
+		return this.lineShipTo;
 	}
 
 	/**

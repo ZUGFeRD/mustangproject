@@ -5,7 +5,10 @@ import org.mustangproject.BankDetails;
 import org.mustangproject.CashDiscount;
 import org.mustangproject.EStandard;
 import org.mustangproject.Invoice;
+import org.mustangproject.Item;
+import org.mustangproject.Product;
 import org.mustangproject.SchemedID;
+import org.mustangproject.TradeParty;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -13,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
 
 import javax.xml.xpath.XPathExpressionException;
@@ -359,5 +363,37 @@ public class ImportFixesTest {
 		Invoice invoice = importer(xml).extractInvoice();
 
 		assertNotNull(invoice.getZFItems()[0].getPrice());
+	}
+
+	@Test
+	public void testCIILineShipToImportedPerLineAndHeaderKept() throws Exception {
+		Invoice invoice = importer(readResource("cii/header-ship-to-with-line-ship-to.xml")).extractInvoice();
+
+		IZUGFeRDExportableItem[] items = invoice.getZFItems();
+		assertEquals(2, items.length);
+		assertEquals("SHIP-001", items[0].getLineShipTo().getID());
+		assertEquals("Test delivery site 1", items[0].getLineShipTo().getName());
+		assertEquals("SHIP-002", items[1].getLineShipTo().getID());
+		assertEquals("Test delivery site 2", items[1].getLineShipTo().getName());
+		assertNull(invoice.getDeliveryAddress().getID());
+		assertEquals("Test header delivery recipient", invoice.getDeliveryAddress().getName());
+	}
+
+	@Test
+	public void testCIILineShipToRoundTripsInExtended() throws Exception {
+		TradeParty shipTo = new TradeParty("Site A", "3 Street", "10115", "Berlin", "DE");
+		shipTo.setID("SITE-A");
+		Invoice invoice = new Invoice().setNumber("RT-1").setIssueDate(new Date()).setDeliveryDate(new Date()).setDueDate(new Date()).setCurrency("EUR")
+			.setSender(new TradeParty("Seller", "1 Street", "10115", "Berlin", "DE").addVATID("DE123456789"))
+			.setRecipient(new TradeParty("Buyer", "2 Street", "10115", "Berlin", "DE"));
+		invoice.addItem(new Item(new Product("P", "d", "C62", new BigDecimal("19")), BigDecimal.TEN, BigDecimal.ONE).setLineShipTo(shipTo));
+		ZUGFeRD2PullProvider zf2p = new ZUGFeRD2PullProvider();
+		zf2p.setProfile(Profiles.getByName("EXTENDED"));
+		zf2p.generateXML(invoice);
+
+		Invoice back = importer(new String(zf2p.getXML(), StandardCharsets.UTF_8)).extractInvoice();
+
+		assertEquals("SITE-A", back.getZFItems()[0].getLineShipTo().getID());
+		assertEquals("Site A", back.getZFItems()[0].getLineShipTo().getName());
 	}
 }
