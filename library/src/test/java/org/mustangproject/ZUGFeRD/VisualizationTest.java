@@ -440,7 +440,7 @@ public class VisualizationTest extends ResourceCase {
 
 		assertNotNull(result);
 		assertFalse(result.contains("ILLEGAL DATE FORMAT"));
-		assertTrue(result.contains("<div id=\"BT-7\" title=\"BT-7\" class=\"boxdaten wert\"></div>"));
+		assertTrue(result.contains("<span class=\"bt\">BT-7</span>"));
 	}
 
 	@Test
@@ -448,7 +448,7 @@ public class VisualizationTest extends ResourceCase {
 		String result = visualizeCII("cii/02.03a-INVOICE_uncefact.xml");
 
 		assertNotNull(result);
-		assertTrue(result.contains("<div id=\"BT-7\" title=\"BT-7\" class=\"boxdaten wert\">13.4.2018</div>"));
+		assertTrue(result.contains("13.04.2018<span class=\"bt\">BT-7</span>"));
 	}
 
 	private String visualizeCII(String resourceName) {
@@ -461,8 +461,6 @@ public class VisualizationTest extends ResourceCase {
 			fail("TransformerException should not happen: " + e.getMessage());
 		} catch (IOException e) {
 			fail("IOException should not happen: " + e.getMessage());
-		} catch (ParserConfigurationException e) {
-			fail("ParserConfigurationException should not happen: " + e.getMessage());
 		}
 		return result;
 	}
