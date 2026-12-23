@@ -1164,6 +1164,11 @@ public class ZUGFeRDInvoiceImporter {
 						fa.setDescription(nl.item(j).getTextContent());
 					}
 				}
+				Node parent = attachmentNodes.item(i).getParentNode();
+				if ("Attachment".equals(parent.getLocalName())) {
+					// UBL: the description is a sibling of cac:Attachment, not of the binary object
+					new NodeMap(parent.getParentNode()).getNode("DocumentDescription").map(XMLTools::trimOrNull).filter(StringUtils::isNotBlank).ifPresent(fa::setDescription);
+				}
 				zpp.embedFileInXML(fa);
 				// filename = "Aufmass.png" mimeCode = "image/png"
 				//EmbeddedDocumentBinaryObject cbc:EmbeddedDocumentBinaryObject mimeCode="image/png" filename="Aufmass.png"
