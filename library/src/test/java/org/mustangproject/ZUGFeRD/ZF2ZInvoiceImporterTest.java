@@ -1349,7 +1349,7 @@ public class ZF2ZInvoiceImporterTest extends ResourceCase {
 	}
 
 	@Test
-	public void testBeispiele() {
+	public void testBeispiele_ZF252() {
 		try {
 			Files.list(Paths.get("../library/src/test/resources/ZF252_Beispiele")).forEach(profileDir -> {
 					try {
@@ -1359,6 +1359,39 @@ public class ZF2ZInvoiceImporterTest extends ResourceCase {
 									if (file.getFileName().toFile().getName().endsWith(".pdf")) {
 										ZUGFeRDImporter importer = new ZUGFeRDImporter();
 										importer.doIgnoreCalculationErrors(); // required for example file "3. EN16931\E23_Sachversicherung_berechneter_Steuersatz\E23_01_Sachversicherung_berechneter_Steuersatz_fx.pdf"
+										importer.setPDFFilename(file.toFile().getAbsolutePath());
+										try {
+											Invoice invoice = importer.extractInvoice();
+											assertNotNull(invoice.getIssueDate());
+										} catch (XPathExpressionException | ParseException e) {
+											fail(e);
+										}
+									}
+								});
+							} catch (IOException e) {
+								fail(e);
+							}
+						});
+					} catch (IOException e) {
+						fail(e);
+					}
+				}
+			);
+		} catch (IOException e) {
+			fail(e);
+		}
+	}
+
+	@Test
+	public void testBeispiele_ZF260() {
+		try {
+			Files.list(Paths.get("../library/src/test/resources/ZF260_Beispiele")).forEach(profileDir -> {
+					try {
+						Files.list(profileDir).forEachOrdered(profileSubDir -> {
+							try {
+								Files.list(profileSubDir).forEachOrdered(file -> {
+									if (file.getFileName().toFile().getName().endsWith(".pdf")) {
+										ZUGFeRDImporter importer = new ZUGFeRDImporter();
 										importer.setPDFFilename(file.toFile().getAbsolutePath());
 										try {
 											Invoice invoice = importer.extractInvoice();
