@@ -828,11 +828,15 @@ public class Main {
 					.setZUGFeRDVersion(zfIntVersion)
 					.setCreator(System.getProperty("user.name")).setProfile(zfConformanceLevelProfile);
 
-			if (format.equals("zf") && zfIntVersion == 1) {
-				// Only ZUGFeRD 1 has metadata of its own. Since ZUGFeRD 2.1, ZUGFeRD 2 uses the
-				// Factur-X conventions for the hybrid PDF: the file name factur-x.xml, the XMP
-				// prefix fx, its namespace and fx:Version 1.0 (Factur-X BR-HYBRID-04/05/08/10/13).
-				// The ZUGFeRD 2.0 conventions (zugferd-invoice.xml, prefix zf) are rejected today.
+			if (format.equals("zf")) {
+				if (zfIntVersion == 2) {
+					// Since ZUGFeRD 2.1, ZUGFeRD 2 uses the Factur-X conventions for the hybrid PDF
+					// (factur-x.xml, XMP prefix fx, fx:Version 1.0, Factur-X BR-HYBRID-04/05/08/10/13).
+					// --format zf --version 2 deliberately keeps the ZUGFeRD 2.0 conventions.
+					System.err.println("Warning: --format zf --version 2 creates a ZUGFeRD 2.0 file"
+						+ " (zugferd-invoice.xml, XMP prefix zf), which current validators reject."
+						+ " For ZUGFeRD 2.x please use --format fx --version 1 (Factur-X 1.0).");
+				}
 				ze.disableFacturX();
 			}
 

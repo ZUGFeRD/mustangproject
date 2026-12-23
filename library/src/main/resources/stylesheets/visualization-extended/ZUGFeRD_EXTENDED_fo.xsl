@@ -5719,7 +5719,7 @@
     <zv:c l="eas" k="AQ" en="X.400 address for mail text"/>
     <zv:c l="eas" k="AS" en="AS2 exchange"/>
     <zv:c l="eas" k="AU" en="File Transfer Protocol"/>
-    <zv:c l="eas" k="EM" en="Electronic mail (SMPT)"/>
+    <zv:c l="eas" k="EM" de="E-Mail (SMTP)" en="Electronic mail (SMTP)" fr="Courrier électronique (SMTP)"/>
     <zv:c l="icd" k="0002" en="FR:SIRENE"/>
     <zv:c l="icd" k="0003" en="Codification Numerique des Etablissments Financiers En Be..."/>
     <zv:c l="icd" k="0004" en="NBS/OSI NETWORK"/>

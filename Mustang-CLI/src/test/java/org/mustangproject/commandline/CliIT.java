@@ -65,28 +65,16 @@ public class CliIT {
 	}
 
 	/**
-	 * ZUGFeRD 2 (since 2.1) uses the Factur-X conventions for the hybrid PDF, and the XMP
+	 * Factur-X 1 (= ZUGFeRD 2.x) uses the Factur-X conventions for the hybrid PDF, and the XMP
 	 * ConformanceLevel has to match the profile of the embedded XML (Factur-X BR-HYBRID-04 to -15).
 	 */
 	@Test
-	public void testCombineZF2UsesFacturXConventions() throws Exception {
-		Path output = Paths.get("target/combined-zf2.pdf");
-		Files.deleteIfExists(output);
-		String configuredJar = System.getProperty("cli.jar");
-		Path jar = configuredJar != null ? Paths.get(configuredJar)
-			: Files.newDirectoryStream(Paths.get("target"), "Mustang-CLI-*.jar").iterator().next();
+	public void testCombineFX1UsesFacturXConventions() throws Exception {
+		Path output = Paths.get("target/combined-fx1.pdf");
 		// cii.xml declares EN 16931, EXTENDED is requested on purpose
-		ProcessBuilder pb = new ProcessBuilder("java", "-jar", jar.toString(),
-			"--action", "combine", "--source", "src/test/resources/EmptyPDFA1.pdf",
-			"--source-xml", "src/test/resources/cii.xml", "--out", output.toString(),
-			"--format", "zf", "--version", "2", "--profile", "T", "--no-additional-attachments",
-			"--disable-file-logging");
-		pb.redirectErrorStream(true);
-		Process process = pb.start();
-		String result = getOutput(process);
-		process.waitFor(30, TimeUnit.SECONDS);
-		System.out.println(result);
+		String result = combine(output, "fx", "1");
 		assertTrue(result.contains("Using EN16931"), "mismatching profile is reported");
+		assertFalse(result.contains("ZUGFeRD 2.0"), "no ZUGFeRD 2.0 warning");
 
 		String pdf = new String(Files.readAllBytes(output), java.nio.charset.StandardCharsets.ISO_8859_1);
 		assertTrue(pdf.contains("(factur-x.xml)"), "embedded file is named factur-x.xml");
@@ -94,6 +82,42 @@ public class CliIT {
 		assertTrue(pdf.contains("urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"), "Factur-X XMP namespace");
 		assertTrue(pdf.contains("fx:ConformanceLevel>EN 16931<"), "XMP ConformanceLevel matches the XML");
 		assertTrue(pdf.contains("fx:Version>1.0<"), "XMP version is 1.0");
+	}
+
+	/**
+	 * --format zf --version 2 creates a ZUGFeRD 2.0 file (zugferd-invoice.xml, XMP prefix zf)
+	 * and warns that Factur-X 1 should be used for ZUGFeRD 2.x.
+	 */
+	@Test
+	public void testCombineZF2CreatesZUGFeRD20AndWarns() throws Exception {
+		Path output = Paths.get("target/combined-zf2.pdf");
+		String result = combine(output, "zf", "2");
+		assertTrue(result.contains("creates a ZUGFeRD 2.0 file"), "ZUGFeRD 2.0 warning");
+		assertTrue(result.contains("--format fx --version 1"), "warning recommends Factur-X 1");
+
+		String pdf = new String(Files.readAllBytes(output), java.nio.charset.StandardCharsets.ISO_8859_1);
+		assertTrue(pdf.contains("(zugferd-invoice.xml)"), "embedded file is named zugferd-invoice.xml");
+		assertFalse(pdf.contains("factur-x.xml"), "no Factur-X file name");
+		assertTrue(pdf.contains("urn:zugferd:pdfa:CrossIndustryDocument:invoice:2p0#"), "ZUGFeRD XMP namespace");
+		assertFalse(pdf.contains("urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"), "no Factur-X XMP namespace");
+	}
+
+	private String combine(Path output, String format, String version) throws Exception {
+		Files.deleteIfExists(output);
+		String configuredJar = System.getProperty("cli.jar");
+		Path jar = configuredJar != null ? Paths.get(configuredJar)
+			: Files.newDirectoryStream(Paths.get("target"), "Mustang-CLI-*.jar").iterator().next();
+		ProcessBuilder pb = new ProcessBuilder("java", "-jar", jar.toString(),
+			"--action", "combine", "--source", "src/test/resources/EmptyPDFA1.pdf",
+			"--source-xml", "src/test/resources/cii.xml", "--out", output.toString(),
+			"--format", format, "--version", version, "--profile", "T", "--no-additional-attachments",
+			"--disable-file-logging");
+		pb.redirectErrorStream(true);
+		Process process = pb.start();
+		String result = getOutput(process);
+		process.waitFor(30, TimeUnit.SECONDS);
+		System.out.println(result);
+		return result;
 	}
 
 	private String getOutput(Process process) throws IOException {

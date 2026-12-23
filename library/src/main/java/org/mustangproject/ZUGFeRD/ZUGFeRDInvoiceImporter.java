@@ -1134,7 +1134,8 @@ public class ZUGFeRDInvoiceImporter {
 		xpr = xpath.compile("//*[local-name()=\"IncludedSupplyChainTradeLineItem\"]|//*[local-name()=\"InvoiceLine\"]|//*[local-name()=\"CreditNoteLine\"]");
 		nodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 
-		xpr = xpath.compile("//*[local-name()=\"ApplicableHeaderTradeSettlement\"]/*[local-name()=\"ApplicableTradeTax\"]");
+		xpr = xpath.compile("//*[local-name()=\"ApplicableHeaderTradeSettlement\"]/*[local-name()=\"ApplicableTradeTax\"]"
+			+ "|/*[local-name()=\"Invoice\" or local-name()=\"CreditNote\"]/*[local-name()=\"TaxTotal\"]/*[local-name()=\"TaxSubtotal\"]/*[local-name()=\"TaxCategory\"]"); // CII and UBL
 		NodeList docTaxNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 
 		xpr = xpath.compile("//*[local-name() = 'ApplicableHeaderTradeSettlement']//*[local-name() = 'ApplicableTradeTax']//*[local-name() = 'TaxPointDate']//*[local-name() = 'DateString']");
@@ -1163,6 +1164,11 @@ public class ZUGFeRDInvoiceImporter {
 					if (nl.item(j).getLocalName() != null && nl.item(j).getLocalName().equals("Name")) {
 						fa.setDescription(nl.item(j).getTextContent());
 					}
+				}
+				Node parent = attachmentNodes.item(i).getParentNode();
+				if ("Attachment".equals(parent.getLocalName())) {
+					// UBL: the description is a sibling of cac:Attachment, not of the binary object
+					new NodeMap(parent.getParentNode()).getNode("DocumentDescription").map(XMLTools::trimOrNull).filter(StringUtils::isNotBlank).ifPresent(fa::setDescription);
 				}
 				zpp.embedFileInXML(fa);
 				// filename = "Aufmass.png" mimeCode = "image/png"

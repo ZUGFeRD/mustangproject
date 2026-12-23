@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.mustangproject.BankDetails;
 import org.mustangproject.CashDiscount;
 import org.mustangproject.EStandard;
+import org.mustangproject.FileAttachment;
 import org.mustangproject.Invoice;
 import org.mustangproject.SchemedID;
 
@@ -85,6 +86,30 @@ public class ImportFixesTest {
 		String withSEPA = replaceOnce(xml, "</cac:PartyIdentification>",
 			"</cac:PartyIdentification><cac:PartyIdentification><cbc:ID schemeID=\"SEPA\">DE98ZZZ09999999999</cbc:ID></cac:PartyIdentification>");
 		assertEquals("DE98ZZZ09999999999", importer(withSEPA).extractInvoice().getCreditorReferenceID());
+	}
+
+	/**
+	 * UBL: the VAT category of a line (BT-151) was not read. An exempt line (E) became zero rated (Z) and
+	 * lost the exemption reason of its VAT breakdown (BT-120, BT-121).
+	 */
+	@Test
+	public void testUBLLineVATCategory() throws Exception {
+		Invoice invoice = importer(readResource("ubl/BT-128.ubl.xml")).extractInvoice();
+
+		IZUGFeRDExportableProduct standardRated = invoice.getZFItems()[0].getProduct();
+		assertEquals("S", standardRated.getTaxCategoryCode());
+		assertNull(standardRated.getTaxExemptionReason());
+
+		IZUGFeRDExportableProduct exempt = invoice.getZFItems()[1].getProduct();
+		assertEquals("E", exempt.getTaxCategoryCode());
+		assertEquals("Exemtion reason text", exempt.getTaxExemptionReason());
+		assertEquals("VATEX-EU-O", exempt.getTaxExemptionReasonCode());
+
+		String breakdown = "//*[local-name()='ApplicableHeaderTradeSettlement']/*[local-name()='ApplicableTradeTax']";
+		String generated = generate(invoice);
+		assertThat(generated).valueByXPath("count(" + breakdown + "[*[local-name()='CategoryCode']='Z'])").asInt().isEqualTo(0);
+		assertThat(generated).valueByXPath(breakdown + "[*[local-name()='CategoryCode']='E']/*[local-name()='ExemptionReason']")
+			.isEqualTo("Exemtion reason text");
 	}
 
 	/**
@@ -321,6 +346,76 @@ public class ImportFixesTest {
 		}
 	}
 
+	/**
+	 * UBL: RegistrationName is the name (BT-27/BT-44), PartyName the trading name (BT-28/BT-45), it was the other way round.
+	 */
+	@Test
+	public void testUBLPartyNames() throws Exception {
+		Invoice ubl = importer(readResource("ubl/01.01a-INVOICE.ubl.xml")).extractInvoice();
+		Invoice cii = importer(readResource("cii/01.01a-INVOICE.cii.xml")).extractInvoice();
+
+		for (Invoice invoice : new Invoice[]{cii, ubl}) {
+			assertEquals("[Seller name]", invoice.getSender().getName());
+			assertEquals("[Seller trading name]", invoice.getSender().getLegalOrganisation().getTradingBusinessName());
+			assertEquals("[HRA-Eintrag]", invoice.getSender().getLegalOrganisation().getSchemedID().getID());
+			// the buyer has no trading name
+			assertEquals("[Buyer name]", invoice.getRecipient().getName());
+			assertNull(invoice.getRecipient().getLegalOrganisation());
+		}
+
+		String seller = "//*[local-name()='SellerTradeParty']";
+		String xml = generate(ubl);
+		assertThat(xml).valueByXPath("string(" + seller + "/*[local-name()='Name'])").isEqualTo("[Seller name]");
+		assertThat(xml).valueByXPath("string(" + seller + "//*[local-name()='TradingBusinessName'])").isEqualTo("[Seller trading name]");
+		assertThat(xml).valueByXPath("string(//*[local-name()='BuyerTradeParty']/*[local-name()='Name'])").isEqualTo("[Buyer name]");
+	}
+
+	@Test
+	public void testUBLPartyNamesInAnyOrder() throws Exception {
+		String partyName = "<cac:PartyName><cbc:Name>Trading name</cbc:Name></cac:PartyName>";
+		String legalEntity = "</cac:PartyLegalEntity>";
+		String xml = replaceOnce(withUBLLegalOrganisationID("<cbc:CompanyID>HRB 1234</cbc:CompanyID>"), legalEntity, legalEntity + partyName);
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals("Lieferant GmbH", invoice.getSender().getName());
+		assertEquals("Trading name", invoice.getSender().getLegalOrganisation().getTradingBusinessName());
+		assertEquals("HRB 1234", invoice.getSender().getLegalOrganisation().getSchemedID().getID());
+	}
+
+	/**
+	 * A party without (or with a blank) RegistrationName is still named by its PartyName.
+	 */
+	@Test
+	public void testUBLPartyNameWithoutRegistrationName() throws Exception {
+		for (String registrationName : new String[]{"", "<cbc:RegistrationName> </cbc:RegistrationName>"}) {
+			String xml = replaceOnce(readResource("ubl/01.01a-INVOICE.ubl.xml"),
+				"<cbc:RegistrationName>[Seller name]</cbc:RegistrationName>", registrationName);
+
+			Invoice invoice = importer(xml).extractInvoice();
+
+			assertEquals("[Seller trading name]", invoice.getSender().getName());
+			assertNull(invoice.getSender().getLegalOrganisation().getTradingBusinessName());
+			assertEquals("[HRA-Eintrag]", invoice.getSender().getLegalOrganisation().getSchemedID().getID());
+		}
+	}
+
+	/**
+	 * The payee (BT-59) and the delivery party (BT-70) only have a PartyName, which is their name.
+	 */
+	@Test
+	public void testUBLPayeeAndDeliveryPartyName() throws Exception {
+		String xml = replaceOnce(readResource("ubl/01.01a-INVOICE.ubl.xml"), "</cac:AccountingCustomerParty>",
+			"</cac:AccountingCustomerParty>"
+				+ "<cac:PayeeParty><cac:PartyName><cbc:Name>Payee</cbc:Name></cac:PartyName></cac:PayeeParty>"
+				+ "<cac:Delivery><cac:DeliveryParty><cac:PartyName><cbc:Name>Recipient</cbc:Name></cac:PartyName></cac:DeliveryParty></cac:Delivery>");
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals("Payee", invoice.getPayee().getName());
+		assertEquals("Recipient", invoice.getDeliveryAddress().getName());
+	}
+
 	@Test
 	public void testCIIHeaderShipToIgnoresLineShipTo() throws Exception {
 		Invoice invoice = importer(readResource("cii/header-ship-to-with-line-ship-to.xml")).extractInvoice();
@@ -373,5 +468,61 @@ public class ImportFixesTest {
 		assertEquals("Test delivery site 2", items[1].getLineShipTo().getName());
 		assertNull(invoice.getDeliveryAddress().getID());
 		assertEquals("Test header delivery recipient", invoice.getDeliveryAddress().getName());
+	}
+
+	private static String withUBLAttachments(String references) throws IOException {
+		return replaceOnce(readResource("ubl/XRECHNUNG_Einfach.ubl.xml"), "<cac:AccountingSupplierParty>",
+			references + "<cac:AccountingSupplierParty>");
+	}
+
+	private static String ublAttachment(String filename) {
+		return "<cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode=\"text/plain\" filename=\"" + filename + "\">"
+			+ "dGVzdA==</cbc:EmbeddedDocumentBinaryObject></cac:Attachment>";
+	}
+
+	/**
+	 * The description (BT-123) of UBL attachments is a sibling of cac:Attachment and was ignored.
+	 */
+	@Test
+	public void testUBLAttachmentDescription() throws Exception {
+		Invoice invoice = importer(readResource("XRECHNUNG_Elektron.ubl.xml")).extractInvoice();
+
+		FileAttachment[] attachments = invoice.getAdditionalReferencedDocuments();
+		assertEquals(2, attachments.length);
+		assertEquals("Aufmass.png", attachments[0].getDescription());
+		assertEquals("ElektronRapport", attachments[1].getDescription());
+		assertThat(generate(invoice))
+			.valueByXPath("//*[local-name()='AdditionalReferencedDocument'][*[local-name()='IssuerAssignedID']='ElektronRapport.pdf']/*[local-name()='Name']")
+			.isEqualTo("ElektronRapport");
+	}
+
+	@Test
+	public void testUBLAttachmentDescriptionAfterAttachment() throws Exception {
+		Invoice invoice = importer(withUBLAttachments(
+			"<cac:AdditionalDocumentReference><cbc:ID>1</cbc:ID>" + ublAttachment("a.txt")
+				+ "<cbc:DocumentDescription>Timesheet</cbc:DocumentDescription></cac:AdditionalDocumentReference>"
+				+ "<cac:AdditionalDocumentReference><cbc:ID>2</cbc:ID><cbc:DocumentDescription>Delivery note</cbc:DocumentDescription>"
+				+ ublAttachment("b.txt") + "</cac:AdditionalDocumentReference>")).extractInvoice();
+
+		FileAttachment[] attachments = invoice.getAdditionalReferencedDocuments();
+		assertEquals(2, attachments.length);
+		assertEquals("Timesheet", attachments[0].getDescription());
+		assertEquals("Delivery note", attachments[1].getDescription());
+	}
+
+	@Test
+	public void testUBLAttachmentWithoutDescriptionKeepsDefault() throws Exception {
+		String defaultDescription = new FileAttachment().getDescription();
+		for (String description : new String[]{"", "<cbc:DocumentDescription/>", "<cbc:DocumentDescription>  </cbc:DocumentDescription>"}) {
+			Invoice invoice = importer(withUBLAttachments(
+				"<cac:AdditionalDocumentReference><cbc:ID>1</cbc:ID>" + description + ublAttachment("a.txt") + "</cac:AdditionalDocumentReference>"
+					+ "<cac:AdditionalDocumentReference><cbc:ID>2</cbc:ID><cbc:DocumentDescription>Delivery note</cbc:DocumentDescription>"
+					+ ublAttachment("b.txt") + "</cac:AdditionalDocumentReference>")).extractInvoice();
+
+			FileAttachment[] attachments = invoice.getAdditionalReferencedDocuments();
+			assertEquals(2, attachments.length);
+			assertEquals(defaultDescription, attachments[0].getDescription());
+			assertEquals("Delivery note", attachments[1].getDescription());
+		}
 	}
 }

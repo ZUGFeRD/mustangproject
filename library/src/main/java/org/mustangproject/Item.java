@@ -101,6 +101,11 @@ public class Item implements IZUGFeRDExportableItem {
 			icnm.getAsNodeMap("ClassifiedTaxCategory")
 				.flatMap(m -> m.getAsBigDecimal("Percent"))
 				.ifPresent(product::setVATPercent);
+			icnm.getAsNodeMap("ClassifiedTaxCategory")
+				.flatMap(m -> m.getAsString("ID"))
+				.map(String::trim)
+				.filter(code -> !code.isEmpty())
+				.ifPresent(product::setTaxCategoryCode);
 
 
 
@@ -464,21 +469,26 @@ public class Item implements IZUGFeRDExportableItem {
 		if (taxNodes.getLength() != 0) {
 			for (int i = 0; i < taxNodes.getLength(); i++) {
 				final Node taxNode = taxNodes.item(i);
-				if (!taxNode.getLocalName().equals("ApplicableTradeTax")) {
+				// CII: ApplicableTradeTax, UBL: TaxSubtotal/TaxCategory
+				boolean isUBL = taxNode.getLocalName().equals("TaxCategory");
+				if (!isUBL && !taxNode.getLocalName().equals("ApplicableTradeTax")) {
 					continue;
 				}
 				NodeList taxChilds = taxNode.getChildNodes();
 				NodeMap taxChildMap = new NodeMap(taxChilds);
-				String taxCategoryCode = taxChildMap.getAsStringOrNull("CategoryCode");
-				BigDecimal rateApplicablePercent = taxChildMap.getAsBigDecimal("RateApplicablePercent", "ApplicablePercent").orElse(null);
+				String taxCategoryCode = taxChildMap.getAsStringOrNull(isUBL ? "ID" : "CategoryCode");
+				if (taxCategoryCode != null) {
+					taxCategoryCode = taxCategoryCode.trim();
+				}
+				BigDecimal rateApplicablePercent = taxChildMap.getAsBigDecimal("RateApplicablePercent", "ApplicablePercent", "Percent").orElse(null);
 
 				if (taxCategoryCode != null && rateApplicablePercent != null && taxCategoryCode.equals(this.product.taxCategoryCode) && (this.product.getVATPercent() == null || rateApplicablePercent.compareTo(this.product.getVATPercent()) == 0)) {
 					// If product Exempt not already set (i.e. by per line-item exempt fields, set it from VAT Breakdown
 					if (this.product.getTaxExemptionReason() == null) {
-						this.product.setTaxExemptionReason(taxChildMap.getAsStringOrNull("ExemptionReason"));
+						this.product.setTaxExemptionReason(taxChildMap.getAsStringOrNull(isUBL ? "TaxExemptionReason" : "ExemptionReason"));
 					}
 					if (this.product.getTaxExemptionReasonCode() == null) {
-						this.product.setTaxExemptionReasonCode(taxChildMap.getAsStringOrNull("ExemptionReasonCode"));
+						this.product.setTaxExemptionReasonCode(taxChildMap.getAsStringOrNull(isUBL ? "TaxExemptionReasonCode" : "ExemptionReasonCode"));
 					}
 					break;
 				}
