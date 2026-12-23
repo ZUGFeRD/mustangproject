@@ -252,6 +252,10 @@ public interface IZUGFeRDExportableItem extends IAbsoluteValueProvider {
 		return null;
 	}
 
+	default TradeParty getLineShipTo() {
+		return null;
+	}
+
 	/**
 	 * get delivery note document ID (per Item - ZUGFeRD EXTENDED)
 	 * rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem/ram:SpecifiedLineTradeDelivery/ram:DeliveryNoteReferencedDocument/IssuerAssignedID

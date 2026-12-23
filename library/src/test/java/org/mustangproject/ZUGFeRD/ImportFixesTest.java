@@ -456,6 +456,20 @@ public class ImportFixesTest {
 		assertNotNull(invoice.getZFItems()[0].getPrice());
 	}
 
+	@Test
+	public void testCIILineShipToImportedPerLineAndHeaderKept() throws Exception {
+		Invoice invoice = importer(readResource("cii/header-ship-to-with-line-ship-to.xml")).extractInvoice();
+
+		IZUGFeRDExportableItem[] items = invoice.getZFItems();
+		assertEquals(2, items.length);
+		assertEquals("SHIP-001", items[0].getLineShipTo().getID());
+		assertEquals("Test delivery site 1", items[0].getLineShipTo().getName());
+		assertEquals("SHIP-002", items[1].getLineShipTo().getID());
+		assertEquals("Test delivery site 2", items[1].getLineShipTo().getName());
+		assertNull(invoice.getDeliveryAddress().getID());
+		assertEquals("Test header delivery recipient", invoice.getDeliveryAddress().getName());
+	}
+
 	private static String withUBLAttachments(String references) throws IOException {
 		return replaceOnce(readResource("ubl/XRECHNUNG_Einfach.ubl.xml"), "<cac:AccountingSupplierParty>",
 			references + "<cac:AccountingSupplierParty>");
