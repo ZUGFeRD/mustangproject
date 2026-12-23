@@ -11,9 +11,13 @@
   <xsl:decimal-format name="fr" decimal-separator="," grouping-separator="." NaN="" />
   <xsl:decimal-format name="en" decimal-separator="." grouping-separator="," NaN="" />
   
+  <!-- document type codes (UNTDID 1001) of credit notes, they are headed as such -->
+  <xsl:variable name="credit-note-type-codes" select="('81', '83', '261', '262', '296', '308', '381', '396', '420', '458', '502', '503', '532')"/>
+
   <xsl:template name="uebersicht">
     <xsl:call-template name="page">
-      <xsl:with-param name="identifier" select="'uebersicht'"/>
+      <!-- xr:Invoice_type_code holds the code followed by its name, e.g. "381 (Credit note)" -->
+      <xsl:with-param name="identifier" select="if (tokenize(normalize-space(xr:Invoice_type_code), ' ')[1] = $credit-note-type-codes) then 'uebersichtGutschrift' else 'uebersicht'"/>
       <xsl:with-param name="content">
         <xsl:call-template name="uebersicht_Content"/>
       </xsl:with-param>

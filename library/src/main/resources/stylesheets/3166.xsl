@@ -2,10 +2,269 @@
 <xsl:stylesheet version="2.0"
 	xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
 
+	<!-- language of the country names: de, en or fr, as in ZUGFeRDVisualizer -->
+	<xsl:param name="lang" select="'de'"/>
+
+	<!-- English and French names, the same as in the CII visualization (visualization-extended);
+	     the German names are in code.Country-Codes -->
+	<xsl:variable name="country-names">
+		<c k="AD" en="Andorra" fr="Andorre"/>
+		<c k="AE" en="United Arab Emirates" fr="Émirats arabes unis"/>
+		<c k="AF" en="Afghanistan" fr="Afghanistan"/>
+		<c k="AG" en="Antigua and Barbuda" fr="Antigua-et-Barbuda"/>
+		<c k="AI" en="Anguilla" fr="Anguilla"/>
+		<c k="AL" en="Albania" fr="Albanie"/>
+		<c k="AM" en="Armenia" fr="Arménie"/>
+		<c k="AO" en="Angola" fr="Angola"/>
+		<c k="AQ" en="Antarctica" fr="Antarctique"/>
+		<c k="AR" en="Argentina" fr="Argentine"/>
+		<c k="AS" en="American Samoa" fr="Samoa américaines"/>
+		<c k="AT" en="Austria" fr="Autriche"/>
+		<c k="AU" en="Australia" fr="Australie"/>
+		<c k="AW" en="Aruba" fr="Aruba"/>
+		<c k="AX" en="Åland Islands" fr="Åland(les Îles)"/>
+		<c k="AZ" en="Azerbaijan" fr="Azerbaïdjan"/>
+		<c k="BA" en="Bosnia and Herzegovina" fr="Bosnie-Herzégovine"/>
+		<c k="BB" en="Barbados" fr="Barbade"/>
+		<c k="BD" en="Bangladesh" fr="Bangladesh"/>
+		<c k="BE" en="Belgium" fr="Belgique"/>
+		<c k="BF" en="Burkina Faso" fr="Burkina Faso"/>
+		<c k="BG" en="Bulgaria" fr="Bulgarie"/>
+		<c k="BH" en="Bahrain" fr="Bahreïn"/>
+		<c k="BI" en="Burundi" fr="Burundi"/>
+		<c k="BJ" en="Benin" fr="Bénin"/>
+		<c k="BL" en="Saint Barthélemy" fr="Saint-Barthélemy"/>
+		<c k="BM" en="Bermuda" fr="Bermudes"/>
+		<c k="BN" en="Brunei Darussalam" fr="Brunéi Darussalam"/>
+		<c k="BO" en="Bolivia (Plurinational State of)" fr="Bolivie (État plurinational de)"/>
+		<c k="BQ" en="Bonaire, Sint Eustatius and Saba" fr="Bonaire, Saint-Eustache et Saba"/>
+		<c k="BR" en="Brazil" fr="Brésil"/>
+		<c k="BS" en="Bahamas (The)" fr="Bahamas (Les)"/>
+		<c k="BT" en="Bhutan" fr="Bhoutan"/>
+		<c k="BV" en="Bouvet Island" fr="Bouvet (l'Île)"/>
+		<c k="BW" en="Botswana" fr="Botswana"/>
+		<c k="BY" en="Belarus" fr="Bélarus"/>
+		<c k="BZ" en="Belize" fr="Belize"/>
+		<c k="CA" en="Canada" fr="Canada"/>
+		<c k="CC" en="Cocos (Keeling) Islands" fr="Cocos (les Îles)/ Keeling (les Îles)"/>
+		<c k="CD" en="Congo (the Democratic Republic of the)" fr="Congo (la République démocratique du)"/>
+		<c k="CF" en="Central African Republic" fr="République centrafricaine"/>
+		<c k="CG" en="Congo" fr="Congo"/>
+		<c k="CH" en="Switzerland" fr="Suisse"/>
+		<c k="CI" en="Côte d'Ivoire" fr="Côte d'Ivoire"/>
+		<c k="CK" en="Cook Islands" fr="Cook (les Îles)"/>
+		<c k="CL" en="Chile" fr="Chili"/>
+		<c k="CM" en="Cameroon" fr="Cameroun"/>
+		<c k="CN" en="China" fr="Chine"/>
+		<c k="CO" en="Colombia" fr="Colombie"/>
+		<c k="CR" en="Costa Rica" fr="Costa Rica"/>
+		<c k="CU" en="Cuba" fr="Cuba"/>
+		<c k="CV" en="Cabo Verde" fr="Cabo Verde"/>
+		<c k="CW" en="Curaçao" fr="Curaçao"/>
+		<c k="CX" en="Christmas Island" fr="Christmas (l'Île)"/>
+		<c k="CY" en="Cyprus" fr="Chypre"/>
+		<c k="CZ" en="Czechia" fr="Tchéquie"/>
+		<c k="DE" en="Germany" fr="Allemagne"/>
+		<c k="DJ" en="Djibouti" fr="Djibouti"/>
+		<c k="DK" en="Denmark" fr="Danemark"/>
+		<c k="DM" en="Dominica" fr="Dominique"/>
+		<c k="DO" en="Dominican Republic" fr="dominicaine (la République)"/>
+		<c k="DZ" en="Algeria" fr="Algérie"/>
+		<c k="EC" en="Ecuador" fr="Équateur"/>
+		<c k="EE" en="Estonia" fr="Estonie"/>
+		<c k="EG" en="Egypt" fr="Égypte"/>
+		<c k="EH" en="Western Sahara*" fr="Sahara occidental (le)*"/>
+		<c k="ER" en="Eritrea" fr="Érythrée"/>
+		<c k="ES" en="Spain" fr="Espagne"/>
+		<c k="ET" en="Ethiopia" fr="Éthiopie"/>
+		<c k="FI" en="Finland" fr="Finlande"/>
+		<c k="FJ" en="Fiji" fr="Fidji"/>
+		<c k="FK" en="Falkland Islands (the) [Malvinas]" fr="Falkland (les Îles)/Malouines (les Îles)"/>
+		<c k="FM" en="Micronesia (Federated States of)" fr="Micronésie (États fédérés de)"/>
+		<c k="FO" en="Faroe Islands" fr="Féroé (les Îles)"/>
+		<c k="FR" en="France" fr="France"/>
+		<c k="GA" en="Gabon" fr="Gabon"/>
+		<c k="GB" en="United Kingdom of Great Britain and Northern Ireland" fr="Royaume-Uni de Grande-Bretagne et d'Irlande du Nord"/>
+		<c k="GD" en="Grenada" fr="Grenade"/>
+		<c k="GE" en="Georgia" fr="Géorgie"/>
+		<c k="GF" en="French Guiana" fr="Guyane française (la )"/>
+		<c k="GG" en="Guernsey" fr="Guernesey"/>
+		<c k="GH" en="Ghana" fr="Ghana"/>
+		<c k="GI" en="Gibraltar" fr="Gibraltar"/>
+		<c k="GL" en="Greenland" fr="Groenland"/>
+		<c k="GM" en="Gambia" fr="Gambie"/>
+		<c k="GN" en="Guinea" fr="Guinée"/>
+		<c k="GP" en="Guadeloupe" fr="Guadeloupe"/>
+		<c k="GQ" en="Equatorial Guinea" fr="Guinée équatoriale"/>
+		<c k="GR" en="Greece" fr="Grèce"/>
+		<c k="GS" en="South Georgia and the South Sandwich Islands" fr="Géorgie du Sud-et-les Îles Sandwich du Sud"/>
+		<c k="GT" en="Guatemala" fr="Guatemala"/>
+		<c k="GU" en="Guam" fr="Guam"/>
+		<c k="GW" en="Guinea-Bissau" fr="Guinée-Bissau"/>
+		<c k="GY" en="Guyana" fr="Guyana"/>
+		<c k="HK" en="Hong Kong" fr="Hong Kong"/>
+		<c k="HM" en="Heard Island and McDonald Islands" fr="Heard-et-Îles MacDonald (l'Île)"/>
+		<c k="HN" en="Honduras" fr="Honduras"/>
+		<c k="HR" en="Croatia" fr="Croatie"/>
+		<c k="HT" en="Haiti" fr="Haïti"/>
+		<c k="HU" en="Hungary" fr="Hongrie"/>
+		<c k="ID" en="Indonesia" fr="Indonésie"/>
+		<c k="IE" en="Ireland" fr="Irlande"/>
+		<c k="IL" en="Israel" fr="Israël"/>
+		<c k="IM" en="Isle of Man" fr="Île de Man"/>
+		<c k="IN" en="India" fr="Inde"/>
+		<c k="IO" en="British Indian Ocean Territory" fr="Indien (le Territoire britannique de l'océan)"/>
+		<c k="IQ" en="Iraq" fr="Iraq"/>
+		<c k="IR" en="Iran (Islamic Republic of)" fr="Iran (République Islamique d')"/>
+		<c k="IS" en="Iceland" fr="Islande"/>
+		<c k="IT" en="Italy" fr="Italie"/>
+		<c k="JE" en="Jersey" fr="Jersey"/>
+		<c k="JM" en="Jamaica" fr="Jamaïque"/>
+		<c k="JO" en="Jordan" fr="Jordanie"/>
+		<c k="JP" en="Japan" fr="Japon"/>
+		<c k="KE" en="Kenya" fr="Kenya"/>
+		<c k="KG" en="Kyrgyzstan" fr="Kirghizistan"/>
+		<c k="KH" en="Cambodia" fr="Cambodge"/>
+		<c k="KI" en="Kiribati" fr="Kiribati"/>
+		<c k="KM" en="Comoros" fr="Comores"/>
+		<c k="KN" en="Saint Kitts and Nevis" fr="Saint-Kitts-et-Nevis"/>
+		<c k="KP" en="Korea (the Democratic People's Republic of)" fr="Corée (la République populaire démocratique de)"/>
+		<c k="KR" en="Korea (the Republic of)" fr="Corée (la République de)"/>
+		<c k="KW" en="Kuwait" fr="Koweït"/>
+		<c k="KY" en="Cayman Islands" fr="Caïmans (les Îles)"/>
+		<c k="KZ" en="Kazakhstan" fr="Kazakhstan"/>
+		<c k="LA" en="Lao People's Democratic Republic" fr="Lao, République démocratique populaire"/>
+		<c k="LB" en="Lebanon" fr="Liban"/>
+		<c k="LC" en="Saint Lucia" fr="Sainte-Lucie"/>
+		<c k="LI" en="Liechtenstein" fr="Liechtenstein"/>
+		<c k="LK" en="Sri Lanka" fr="Sri Lanka"/>
+		<c k="LR" en="Liberia" fr="Libéria"/>
+		<c k="LS" en="Lesotho" fr="Lesotho"/>
+		<c k="LT" en="Lithuania" fr="Lituanie"/>
+		<c k="LU" en="Luxembourg" fr="Luxembourg"/>
+		<c k="LV" en="Latvia" fr="Lettonie"/>
+		<c k="LY" en="Libya" fr="Libye"/>
+		<c k="MA" en="Morocco" fr="Maroc"/>
+		<c k="MC" en="Monaco" fr="Monaco"/>
+		<c k="MD" en="Moldova (the Republic of)" fr="Moldova, République de"/>
+		<c k="ME" en="Montenegro" fr="Monténégro"/>
+		<c k="MF" en="Saint Martin (French part)" fr="Saint-Martin (partie française)"/>
+		<c k="MG" en="Madagascar" fr="Madagascar"/>
+		<c k="MH" en="Marshall Islands" fr="Marshall (Îles)"/>
+		<c k="MK" en="North Macedonia" fr="Macédoine du Nord"/>
+		<c k="ML" en="Mali" fr="Mali"/>
+		<c k="MM" en="Myanmar" fr="Myanmar"/>
+		<c k="MN" en="Mongolia" fr="Mongolie"/>
+		<c k="MO" en="Macao" fr="Macao"/>
+		<c k="MP" en="Northern Mariana Islands" fr="Mariannes du Nord (les Îles)"/>
+		<c k="MQ" en="Martinique" fr="Martinique"/>
+		<c k="MR" en="Mauritania" fr="Mauritanie"/>
+		<c k="MS" en="Montserrat" fr="Montserrat"/>
+		<c k="MT" en="Malta" fr="Malte"/>
+		<c k="MU" en="Mauritius" fr="Maurice"/>
+		<c k="MV" en="Maldives" fr="Maldives"/>
+		<c k="MW" en="Malawi" fr="Malawi"/>
+		<c k="MX" en="Mexico" fr="Mexique"/>
+		<c k="MY" en="Malaysia" fr="Malaisie"/>
+		<c k="MZ" en="Mozambique" fr="Mozambique"/>
+		<c k="NA" en="Namibia" fr="Namibie"/>
+		<c k="NC" en="New Caledonia" fr="Nouvelle-Calédonie"/>
+		<c k="NE" en="Niger" fr="Niger"/>
+		<c k="NF" en="Norfolk Island" fr="Norfolk (l'Île)"/>
+		<c k="NG" en="Nigeria" fr="Nigéria"/>
+		<c k="NI" en="Nicaragua" fr="Nicaragua"/>
+		<c k="NL" en="Netherlands" fr="Pays-Bas"/>
+		<c k="NO" en="Norway" fr="Norvège"/>
+		<c k="NP" en="Nepal" fr="Népal"/>
+		<c k="NR" en="Nauru" fr="Nauru"/>
+		<c k="NU" en="Niue" fr="Niue"/>
+		<c k="NZ" en="New Zealand" fr="Nouvelle-Zélande"/>
+		<c k="OM" en="Oman" fr="Oman"/>
+		<c k="PA" en="Panama" fr="Panama"/>
+		<c k="PE" en="Peru" fr="Pérou"/>
+		<c k="PF" en="French Polynesia" fr="Polynésie française"/>
+		<c k="PG" en="Papua New Guinea" fr="Papouasie-Nouvelle-Guinée"/>
+		<c k="PH" en="Philippines" fr="Philippines"/>
+		<c k="PK" en="Pakistan" fr="Pakistan"/>
+		<c k="PL" en="Poland" fr="Pologne"/>
+		<c k="PM" en="Saint Pierre and Miquelon" fr="Saint-Pierre-et-Miquelon"/>
+		<c k="PN" en="Pitcairn" fr="Pitcairn"/>
+		<c k="PR" en="Puerto Rico" fr="Porto Rico"/>
+		<c k="PS" en="Palestine, State of" fr="Palestine, État de"/>
+		<c k="PT" en="Portugal" fr="Portugal"/>
+		<c k="PW" en="Palau" fr="Palaos"/>
+		<c k="PY" en="Paraguay" fr="Paraguay"/>
+		<c k="QA" en="Qatar" fr="Qatar"/>
+		<c k="RE" en="Réunion" fr="Réunion (La)"/>
+		<c k="RO" en="Romania" fr="Roumanie"/>
+		<c k="RS" en="Serbia" fr="Serbie"/>
+		<c k="RU" en="Russian Federation" fr="Russie (la Fédération de)"/>
+		<c k="RW" en="Rwanda" fr="Rwanda"/>
+		<c k="SA" en="Saudi Arabia" fr="Arabie saoudite"/>
+		<c k="SB" en="Solomon Islands" fr="Salomon (Îles)"/>
+		<c k="SC" en="Seychelles" fr="Seychelles"/>
+		<c k="SD" en="Sudan" fr="Soudan"/>
+		<c k="SE" en="Sweden" fr="Suède"/>
+		<c k="SG" en="Singapore" fr="Singapour"/>
+		<c k="SH" en="Saint Helena, Ascension and Tristan da Cunha" fr="Sainte-Hélène, Ascension et Tristan da Cunha"/>
+		<c k="SI" en="Slovenia" fr="Slovénie"/>
+		<c k="SJ" en="Svalbard and Jan Mayen" fr="Svalbard et l'Île Jan Mayen"/>
+		<c k="SK" en="Slovakia" fr="Slovaquie"/>
+		<c k="SL" en="Sierra Leone" fr="Sierra Leone"/>
+		<c k="SM" en="San Marino" fr="Saint-Marin"/>
+		<c k="SN" en="Senegal" fr="Sénégal"/>
+		<c k="SO" en="Somalia" fr="Somalie"/>
+		<c k="SR" en="Suriname" fr="Suriname"/>
+		<c k="SS" en="South Sudan" fr="Soudan du Sud"/>
+		<c k="ST" en="Sao Tome and Principe" fr="Sao Tomé-et-Principe"/>
+		<c k="SV" en="El Salvador" fr="El Salvador"/>
+		<c k="SX" en="Sint Maarten (Dutch part)" fr="Saint-Martin (partie néerlandaise)"/>
+		<c k="SY" en="Syrian Arab Republic" fr="République arabe syrienne"/>
+		<c k="SZ" en="Eswatini" fr="Eswatini"/>
+		<c k="TC" en="Turks and Caicos Islands" fr="Turks-et-Caïcos (les Îles)"/>
+		<c k="TD" en="Chad" fr="Tchad"/>
+		<c k="TF" en="French Southern Territories" fr="Terres australes françaises"/>
+		<c k="TG" en="Togo" fr="Togo"/>
+		<c k="TH" en="Thailand" fr="Thaïlande"/>
+		<c k="TJ" en="Tajikistan" fr="Tadjikistan"/>
+		<c k="TK" en="Tokelau" fr="Tokelau"/>
+		<c k="TL" en="Timor-Leste" fr="Timor-Leste"/>
+		<c k="TM" en="Turkmenistan" fr="Turkménistan"/>
+		<c k="TN" en="Tunisia" fr="Tunisie"/>
+		<c k="TO" en="Tonga" fr="Tonga"/>
+		<c k="TR" en="Türkiye" fr="Turquie"/>
+		<c k="TT" en="Trinidad and Tobago" fr="Trinité-et-Tobago"/>
+		<c k="TV" en="Tuvalu" fr="Tuvalu"/>
+		<c k="TW" en="Taiwan (Province of China)" fr="Taïwan (Province de Chine)"/>
+		<c k="TZ" en="Tanzania, the United Republic of" fr="Tanzanie, République-Unie de"/>
+		<c k="UA" en="Ukraine" fr="Ukraine"/>
+		<c k="UG" en="Uganda" fr="Ouganda"/>
+		<c k="UM" en="United States Minor Outlying Islands" fr="Îles mineures éloignées des États-Unis"/>
+		<c k="US" en="United States of America" fr="États-Unis d'Amérique"/>
+		<c k="UY" en="Uruguay" fr="Uruguay"/>
+		<c k="UZ" en="Uzbekistan" fr="Ouzbékistan"/>
+		<c k="VA" en="Holy See" fr="Saint-Siège"/>
+		<c k="VC" en="Saint Vincent and the Grenadines" fr="Saint-Vincent-et-les Grenadines"/>
+		<c k="VE" en="Venezuela (Bolivarian Republic of)" fr="Venezuela (République bolivarienne du)"/>
+		<c k="VG" en="Virgin Islands (British)" fr="Vierges britanniques (les Îles)"/>
+		<c k="VI" en="Virgin Islands (U.S.)" fr="Vierges des États-Unis (les Îles)"/>
+		<c k="VN" en="Viet Nam" fr="Viet Nam"/>
+		<c k="VU" en="Vanuatu" fr="Vanuatu"/>
+		<c k="WF" en="Wallis and Futuna" fr="Wallis-et-Futuna"/>
+		<c k="WS" en="Samoa" fr="Samoa"/>
+		<c k="YE" en="Yemen" fr="Yémen"/>
+		<c k="YT" en="Mayotte" fr="Mayotte"/>
+		<c k="ZA" en="South Africa" fr="Afrique du Sud"/>
+		<c k="ZM" en="Zambia" fr="Zambie"/>
+		<c k="ZW" en="Zimbabwe" fr="Zimbabwe"/>
+	</xsl:variable>
+
 	<xsl:template name="code.Country-Codes">
 		<xsl:param name="myparam"/>
 		<xsl:variable name="myparam.upper" select="upper-case($myparam)"/>
+		<xsl:variable name="localized" select="$country-names/c[@k = $myparam.upper]/@*[local-name() = $lang]"/>
 		<xsl:choose>
+			<xsl:when test="$localized"><xsl:value-of select="$myparam"/> (<xsl:value-of select="$localized"/>)</xsl:when>
       		<xsl:when test="$myparam.upper='AF'"><xsl:value-of select="$myparam"/> (Afghanistan)</xsl:when>
       		<xsl:when test="$myparam.upper='EG'"><xsl:value-of select="$myparam"/> (Ägypten)</xsl:when>
       		<xsl:when test="$myparam.upper='AX'"><xsl:value-of select="$myparam"/> (Ålandinseln)</xsl:when>
