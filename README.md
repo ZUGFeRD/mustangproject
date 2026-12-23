@@ -44,7 +44,6 @@ If you set up a Maven project, you can reference the mustang artifact like this:
 ```
 
 Further docs on how to develop **with** mustang: 
- 
  - [Usage examples](https://www.mustangproject.org/use/): Read and write electronic invoices.
  - [Mustang classes](https://www.mustangproject.org/invoice-class/): Using the mustang classes.
 
