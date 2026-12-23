@@ -529,6 +529,8 @@ CODES = r"""
 2475|29|Lieferdatum|Date de livraison
 2475|72|Zahlungsdatum|Date de paiement
 
+# EAS: in der Factur-X-Excel steht "SMPT"
+eas|EM|E-Mail (SMTP)|Courrier électronique (SMTP)|Electronic mail (SMTP)
 5387|AAK|Neuer Preis|Nouveau prix
 5387|AAL|Alter Preis|Ancien prix
 linereason|DETAIL|Normale Position|Ligne standard
