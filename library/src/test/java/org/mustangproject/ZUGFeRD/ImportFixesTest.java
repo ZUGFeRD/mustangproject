@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.mustangproject.BankDetails;
 import org.mustangproject.CashDiscount;
 import org.mustangproject.EStandard;
+import org.mustangproject.FileAttachment;
 import org.mustangproject.Invoice;
 import org.mustangproject.SchemedID;
 
@@ -359,5 +360,61 @@ public class ImportFixesTest {
 		Invoice invoice = importer(xml).extractInvoice();
 
 		assertNotNull(invoice.getZFItems()[0].getPrice());
+	}
+
+	private static String withUBLAttachments(String references) throws IOException {
+		return replaceOnce(readResource("ubl/XRECHNUNG_Einfach.ubl.xml"), "<cac:AccountingSupplierParty>",
+			references + "<cac:AccountingSupplierParty>");
+	}
+
+	private static String ublAttachment(String filename) {
+		return "<cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode=\"text/plain\" filename=\"" + filename + "\">"
+			+ "dGVzdA==</cbc:EmbeddedDocumentBinaryObject></cac:Attachment>";
+	}
+
+	/**
+	 * The description (BT-123) of UBL attachments is a sibling of cac:Attachment and was ignored.
+	 */
+	@Test
+	public void testUBLAttachmentDescription() throws Exception {
+		Invoice invoice = importer(readResource("XRECHNUNG_Elektron.ubl.xml")).extractInvoice();
+
+		FileAttachment[] attachments = invoice.getAdditionalReferencedDocuments();
+		assertEquals(2, attachments.length);
+		assertEquals("Aufmass.png", attachments[0].getDescription());
+		assertEquals("ElektronRapport", attachments[1].getDescription());
+		assertThat(generate(invoice))
+			.valueByXPath("//*[local-name()='AdditionalReferencedDocument'][*[local-name()='IssuerAssignedID']='ElektronRapport.pdf']/*[local-name()='Name']")
+			.isEqualTo("ElektronRapport");
+	}
+
+	@Test
+	public void testUBLAttachmentDescriptionAfterAttachment() throws Exception {
+		Invoice invoice = importer(withUBLAttachments(
+			"<cac:AdditionalDocumentReference><cbc:ID>1</cbc:ID>" + ublAttachment("a.txt")
+				+ "<cbc:DocumentDescription>Timesheet</cbc:DocumentDescription></cac:AdditionalDocumentReference>"
+				+ "<cac:AdditionalDocumentReference><cbc:ID>2</cbc:ID><cbc:DocumentDescription>Delivery note</cbc:DocumentDescription>"
+				+ ublAttachment("b.txt") + "</cac:AdditionalDocumentReference>")).extractInvoice();
+
+		FileAttachment[] attachments = invoice.getAdditionalReferencedDocuments();
+		assertEquals(2, attachments.length);
+		assertEquals("Timesheet", attachments[0].getDescription());
+		assertEquals("Delivery note", attachments[1].getDescription());
+	}
+
+	@Test
+	public void testUBLAttachmentWithoutDescriptionKeepsDefault() throws Exception {
+		String defaultDescription = new FileAttachment().getDescription();
+		for (String description : new String[]{"", "<cbc:DocumentDescription/>", "<cbc:DocumentDescription>  </cbc:DocumentDescription>"}) {
+			Invoice invoice = importer(withUBLAttachments(
+				"<cac:AdditionalDocumentReference><cbc:ID>1</cbc:ID>" + description + ublAttachment("a.txt") + "</cac:AdditionalDocumentReference>"
+					+ "<cac:AdditionalDocumentReference><cbc:ID>2</cbc:ID><cbc:DocumentDescription>Delivery note</cbc:DocumentDescription>"
+					+ ublAttachment("b.txt") + "</cac:AdditionalDocumentReference>")).extractInvoice();
+
+			FileAttachment[] attachments = invoice.getAdditionalReferencedDocuments();
+			assertEquals(2, attachments.length);
+			assertEquals(defaultDescription, attachments[0].getDescription());
+			assertEquals("Delivery note", attachments[1].getDescription());
+		}
 	}
 }
