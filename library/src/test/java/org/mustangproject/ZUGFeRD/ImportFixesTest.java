@@ -89,6 +89,30 @@ public class ImportFixesTest {
 	}
 
 	/**
+	 * UBL: the VAT category of a line (BT-151) was not read. An exempt line (E) became zero rated (Z) and
+	 * lost the exemption reason of its VAT breakdown (BT-120, BT-121).
+	 */
+	@Test
+	public void testUBLLineVATCategory() throws Exception {
+		Invoice invoice = importer(readResource("ubl/BT-128.ubl.xml")).extractInvoice();
+
+		IZUGFeRDExportableProduct standardRated = invoice.getZFItems()[0].getProduct();
+		assertEquals("S", standardRated.getTaxCategoryCode());
+		assertNull(standardRated.getTaxExemptionReason());
+
+		IZUGFeRDExportableProduct exempt = invoice.getZFItems()[1].getProduct();
+		assertEquals("E", exempt.getTaxCategoryCode());
+		assertEquals("Exemtion reason text", exempt.getTaxExemptionReason());
+		assertEquals("VATEX-EU-O", exempt.getTaxExemptionReasonCode());
+
+		String breakdown = "//*[local-name()='ApplicableHeaderTradeSettlement']/*[local-name()='ApplicableTradeTax']";
+		String generated = generate(invoice);
+		assertThat(generated).valueByXPath("count(" + breakdown + "[*[local-name()='CategoryCode']='Z'])").asInt().isEqualTo(0);
+		assertThat(generated).valueByXPath(breakdown + "[*[local-name()='CategoryCode']='E']/*[local-name()='ExemptionReason']")
+			.isEqualTo("Exemtion reason text");
+	}
+
+	/**
 	 * Order-X was only recognized with the namespace prefix "rsm".
 	 */
 	@Test
