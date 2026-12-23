@@ -322,6 +322,76 @@ public class ImportFixesTest {
 		}
 	}
 
+	/**
+	 * UBL: RegistrationName is the name (BT-27/BT-44), PartyName the trading name (BT-28/BT-45), it was the other way round.
+	 */
+	@Test
+	public void testUBLPartyNames() throws Exception {
+		Invoice ubl = importer(readResource("ubl/01.01a-INVOICE.ubl.xml")).extractInvoice();
+		Invoice cii = importer(readResource("cii/01.01a-INVOICE.cii.xml")).extractInvoice();
+
+		for (Invoice invoice : new Invoice[]{cii, ubl}) {
+			assertEquals("[Seller name]", invoice.getSender().getName());
+			assertEquals("[Seller trading name]", invoice.getSender().getLegalOrganisation().getTradingBusinessName());
+			assertEquals("[HRA-Eintrag]", invoice.getSender().getLegalOrganisation().getSchemedID().getID());
+			// the buyer has no trading name
+			assertEquals("[Buyer name]", invoice.getRecipient().getName());
+			assertNull(invoice.getRecipient().getLegalOrganisation());
+		}
+
+		String seller = "//*[local-name()='SellerTradeParty']";
+		String xml = generate(ubl);
+		assertThat(xml).valueByXPath("string(" + seller + "/*[local-name()='Name'])").isEqualTo("[Seller name]");
+		assertThat(xml).valueByXPath("string(" + seller + "//*[local-name()='TradingBusinessName'])").isEqualTo("[Seller trading name]");
+		assertThat(xml).valueByXPath("string(//*[local-name()='BuyerTradeParty']/*[local-name()='Name'])").isEqualTo("[Buyer name]");
+	}
+
+	@Test
+	public void testUBLPartyNamesInAnyOrder() throws Exception {
+		String partyName = "<cac:PartyName><cbc:Name>Trading name</cbc:Name></cac:PartyName>";
+		String legalEntity = "</cac:PartyLegalEntity>";
+		String xml = replaceOnce(withUBLLegalOrganisationID("<cbc:CompanyID>HRB 1234</cbc:CompanyID>"), legalEntity, legalEntity + partyName);
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals("Lieferant GmbH", invoice.getSender().getName());
+		assertEquals("Trading name", invoice.getSender().getLegalOrganisation().getTradingBusinessName());
+		assertEquals("HRB 1234", invoice.getSender().getLegalOrganisation().getSchemedID().getID());
+	}
+
+	/**
+	 * A party without (or with a blank) RegistrationName is still named by its PartyName.
+	 */
+	@Test
+	public void testUBLPartyNameWithoutRegistrationName() throws Exception {
+		for (String registrationName : new String[]{"", "<cbc:RegistrationName> </cbc:RegistrationName>"}) {
+			String xml = replaceOnce(readResource("ubl/01.01a-INVOICE.ubl.xml"),
+				"<cbc:RegistrationName>[Seller name]</cbc:RegistrationName>", registrationName);
+
+			Invoice invoice = importer(xml).extractInvoice();
+
+			assertEquals("[Seller trading name]", invoice.getSender().getName());
+			assertNull(invoice.getSender().getLegalOrganisation().getTradingBusinessName());
+			assertEquals("[HRA-Eintrag]", invoice.getSender().getLegalOrganisation().getSchemedID().getID());
+		}
+	}
+
+	/**
+	 * The payee (BT-59) and the delivery party (BT-70) only have a PartyName, which is their name.
+	 */
+	@Test
+	public void testUBLPayeeAndDeliveryPartyName() throws Exception {
+		String xml = replaceOnce(readResource("ubl/01.01a-INVOICE.ubl.xml"), "</cac:AccountingCustomerParty>",
+			"</cac:AccountingCustomerParty>"
+				+ "<cac:PayeeParty><cac:PartyName><cbc:Name>Payee</cbc:Name></cac:PartyName></cac:PayeeParty>"
+				+ "<cac:Delivery><cac:DeliveryParty><cac:PartyName><cbc:Name>Recipient</cbc:Name></cac:PartyName></cac:DeliveryParty></cac:Delivery>");
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals("Payee", invoice.getPayee().getName());
+		assertEquals("Recipient", invoice.getDeliveryAddress().getName());
+	}
+
 	@Test
 	public void testCIIHeaderShipToIgnoresLineShipTo() throws Exception {
 		Invoice invoice = importer(readResource("cii/header-ship-to-with-line-ship-to.xml")).extractInvoice();

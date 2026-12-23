@@ -241,6 +241,8 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 					String currentUBLChild = currentItemNode.getLocalName();
 					if (currentUBLChild.equals("Party")) {
 						NodeList party = currentItemNode.getChildNodes();
+						String tradingName = null;
+						String registrationName = null;
 						for (int partyIndex = 0; partyIndex < party.getLength(); partyIndex++) {
 							if (party.item(partyIndex).getLocalName() != null) {
 								String currentTopElementName = party.item(partyIndex).getLocalName();
@@ -251,7 +253,8 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 										if (partyName.item(partyNameIndex).getLocalName() != null) {
 
 											if (partyName.item(partyNameIndex).getLocalName().equals("Name")) {
-												setName(partyName.item(partyNameIndex).getTextContent());
+												tradingName = partyName.item(partyNameIndex).getTextContent();
+												setName(tradingName);
 											}
 
 										}
@@ -324,10 +327,7 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 										if (legal.item(legalChildIndex).getLocalName() != null) {
 
 											if (legal.item(legalChildIndex).getLocalName().equals("RegistrationName")) {
-												if (lo == null) {
-													lo = new LegalOrganisation();
-												}
-												lo.setTradingBusinessName(legal.item(legalChildIndex).getTextContent());
+												registrationName = legal.item(legalChildIndex).getTextContent();
 											}
 											if (legal.item(legalChildIndex).getLocalName().equals("CompanyLegalForm")) {
 												setDescription(legal.item(legalChildIndex).getTextContent());
@@ -413,6 +413,17 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 									setContact(new Contact(nl));
 
 								}
+							}
+						}
+						// RegistrationName is the name (BT-27/BT-44), which makes PartyName the trading name (BT-28/BT-45).
+						// Without a RegistrationName the PartyName stays the name.
+						if (StringUtils.isNotBlank(registrationName)) {
+							setName(registrationName);
+							if (StringUtils.isNotBlank(tradingName)) {
+								if (legalOrg == null) {
+									setLegalOrganisation(new LegalOrganisation());
+								}
+								legalOrg.setTradingBusinessName(tradingName);
 							}
 						}
 
