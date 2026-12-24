@@ -143,6 +143,46 @@ public class ImportFixesTest {
 		assertEquals("Zahlung durch Überweisung", bankDetails.get(1).getPaymentMeansInformation());
 	}
 
+	/**
+	 * CII: the payment means text (BT-82) is optional, without it the default text of the class was returned and exported.
+	 */
+	@Test
+	public void testCIIBankDetailsWithoutPaymentMeansInformation() throws Exception {
+		Invoice invoice = importer(readResource("test_invoice_note.xml")).extractInvoice();
+
+		BankDetails bankDetails = invoice.getSender().getBankDetails().get(0);
+		assertEquals("58", bankDetails.getPaymentMeansCode());
+		assertNull(bankDetails.getPaymentMeansInformation());
+		assertThat(generate(invoice))
+			.valueByXPath("count(//*[local-name()='SpecifiedTradeSettlementPaymentMeans']/*[local-name()='Information'])")
+			.asInt().isEqualTo(0);
+	}
+
+	@Test
+	public void testCIIDirectDebitWithoutPaymentMeansInformation() throws Exception {
+		Invoice invoice = importer(readResource("cii/minimalDebit.xml")).extractInvoice();
+
+		assertEquals("59", invoice.getSender().getDebitDetails().get(0).getPaymentMeansCode());
+		assertNull(invoice.getSender().getDebitDetails().get(0).getPaymentMeansInformation());
+		assertThat(generate(invoice))
+			.valueByXPath("count(//*[local-name()='SpecifiedTradeSettlementPaymentMeans']/*[local-name()='Information'])")
+			.asInt().isEqualTo(0);
+	}
+
+	/**
+	 * The payment means text is not read from UBL, there the defaults are kept.
+	 */
+	@Test
+	public void testUBLPaymentMeansInformationKeepsDefault() throws Exception {
+		String xml = replaceOnce(readResource("ubl/XRECHNUNG_Einfach.ubl.xml"), "</cac:PaymentMeans>",
+			"<cac:PaymentMandate><cbc:ID>REF A-123</cbc:ID></cac:PaymentMandate></cac:PaymentMeans>");
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals("SEPA direct debit", invoice.getSender().getDebitDetails().get(0).getPaymentMeansInformation());
+		assertEquals("SEPA credit transfer", invoice.getRecipient().getBankDetails().get(0).getPaymentMeansInformation());
+	}
+
 	@Test
 	public void testCIIProprietaryAccountRoundTrips() throws Exception {
 		String xml = replaceOnce(readResource("test_invoice_note.xml"),
