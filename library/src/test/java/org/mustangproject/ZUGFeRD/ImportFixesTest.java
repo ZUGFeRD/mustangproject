@@ -3,6 +3,7 @@ package org.mustangproject.ZUGFeRD;
 import org.junit.jupiter.api.Test;
 import org.mustangproject.BankDetails;
 import org.mustangproject.CashDiscount;
+import org.mustangproject.DirectDebit;
 import org.mustangproject.EStandard;
 import org.mustangproject.FileAttachment;
 import org.mustangproject.Invoice;
@@ -143,6 +144,87 @@ public class ImportFixesTest {
 		assertEquals("Zahlung durch Überweisung", bankDetails.get(1).getPaymentMeansInformation());
 	}
 
+	private static final String UBL_MANDATE = "<cac:PaymentMandate><cbc:ID>REF A-123</cbc:ID>"
+		+ "<cac:PayerFinancialAccount><cbc:ID>DE21860000000086001055</cbc:ID></cac:PayerFinancialAccount></cac:PaymentMandate>";
+
+	private static String withUBLPaymentMeans(String paymentMeans) throws IOException {
+		String xml = readResource("ubl/XRECHNUNG_Einfach.ubl.xml");
+		String end = "</cac:PaymentMeans>";
+		return xml.substring(0, xml.indexOf("<cac:PaymentMeans>")) + paymentMeans + xml.substring(xml.indexOf(end) + end.length());
+	}
+
+	/**
+	 * UBL: code and text of the payment means (BT-81, BT-82) were not read, the defaults 58 and SEPA credit transfer were returned.
+	 */
+	@Test
+	public void testUBLPaymentMeansCodeAndText() throws Exception {
+		String account = "<cac:PayeeFinancialAccount><cbc:ID>DE02120300000000202051</cbc:ID></cac:PayeeFinancialAccount>";
+		Invoice invoice = importer(withUBLPaymentMeans(
+			"<cac:PaymentMeans><cbc:PaymentMeansCode name=\"Bank transfer\">42</cbc:PaymentMeansCode>" + account + "</cac:PaymentMeans>"
+				+ "<cac:PaymentMeans><cbc:PaymentMeansCode>58</cbc:PaymentMeansCode>" + account + "</cac:PaymentMeans>")).extractInvoice();
+
+		List<BankDetails> bankDetails = invoice.getSender().getBankDetails();
+		assertEquals(2, bankDetails.size());
+		assertEquals("42", bankDetails.get(0).getPaymentMeansCode());
+		assertEquals("Bank transfer", bankDetails.get(0).getPaymentMeansInformation());
+		assertEquals("58", bankDetails.get(1).getPaymentMeansCode());
+		assertNull(bankDetails.get(1).getPaymentMeansInformation());
+	}
+
+	/**
+	 * UBL: the debited account (BT-91) was not read, so a direct debit without payee account was lost.
+	 */
+	@Test
+	public void testUBLDirectDebit() throws Exception {
+		Invoice invoice = importer(withUBLPaymentMeans("<cac:PaymentMeans><cbc:PaymentMeansCode name=\"Lastschrift\">59</cbc:PaymentMeansCode>"
+			+ UBL_MANDATE + "</cac:PaymentMeans>")).extractInvoice();
+
+		assertEquals(1, invoice.getSender().getDebitDetails().size());
+		DirectDebit debit = invoice.getSender().getDebitDetails().get(0);
+		assertEquals("REF A-123", debit.getMandate());
+		assertEquals("DE21860000000086001055", debit.getIBAN());
+		assertEquals("59", debit.getPaymentMeansCode());
+		assertEquals("Lastschrift", debit.getPaymentMeansInformation());
+		assertTrue(invoice.getSender().getBankDetails().isEmpty());
+		assertTrue(invoice.getRecipient().getBankDetails().isEmpty());
+
+		String generated = generate(invoice);
+		assertThat(generated).valueByXPath("//*[local-name()='DirectDebitMandateID']").isEqualTo("REF A-123");
+		assertThat(generated).valueByXPath("//*[local-name()='PayerPartyDebtorFinancialAccount']/*[local-name()='IBANID']")
+			.isEqualTo("DE21860000000086001055");
+	}
+
+	/**
+	 * UBL: the account of the payee was returned as the debited account (BT-91).
+	 */
+	@Test
+	public void testUBLDirectDebitDoesNotUsePayeeAccount() throws Exception {
+		Invoice invoice = importer(withUBLPaymentMeans("<cac:PaymentMeans><cbc:PaymentMeansCode>59</cbc:PaymentMeansCode>"
+			+ "<cac:PayeeFinancialAccount><cbc:ID>DE02120300000000202051</cbc:ID></cac:PayeeFinancialAccount>"
+			+ UBL_MANDATE + "</cac:PaymentMeans>")).extractInvoice();
+
+		assertEquals("DE21860000000086001055", invoice.getSender().getDebitDetails().get(0).getIBAN());
+		assertNull(invoice.getSender().getDebitDetails().get(0).getPaymentMeansInformation());
+	}
+
+	/**
+	 * UBL: with several payment means, the direct debit has the code and text of the one with the mandate.
+	 */
+	@Test
+	public void testUBLDirectDebitNextToCreditTransfer() throws Exception {
+		String debit = "<cac:PaymentMeans><cbc:PaymentMeansCode name=\"Lastschrift\">59</cbc:PaymentMeansCode>" + UBL_MANDATE + "</cac:PaymentMeans>";
+		String transfer = "<cac:PaymentMeans><cbc:PaymentMeansCode name=\"Bank transfer\">42</cbc:PaymentMeansCode>"
+			+ "<cac:PayeeFinancialAccount><cbc:ID>DE02120300000000202051</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>";
+
+		for (String paymentMeans : List.of(debit + transfer, transfer + debit)) {
+			Invoice invoice = importer(withUBLPaymentMeans(paymentMeans)).extractInvoice();
+
+			DirectDebit directDebit = invoice.getSender().getDebitDetails().get(0);
+			assertEquals("DE21860000000086001055", directDebit.getIBAN());
+			assertEquals("59", directDebit.getPaymentMeansCode());
+			assertEquals("Lastschrift", directDebit.getPaymentMeansInformation());
+		}
+	}
 	@Test
 	public void testCIIProprietaryAccountRoundTrips() throws Exception {
 		String xml = replaceOnce(readResource("test_invoice_note.xml"),
