@@ -2,7 +2,7 @@
 - updated visualization for zf 2.6
 - #1389
 - CLI combine: the XMP ConformanceLevel follows the profile of the embedded XML; --format zf --version 2 warns that it creates a ZUGFeRD 2.0 file and recommends --format fx --version 1
-- 
+- #1275 Allow items without VAT, e.g. parent items of sub invoice lines with diverging VAT rates (maybe already in 2.27.0)
 
 2.28.0
 =======
@@ -40,13 +40,12 @@
 - #1260 Skip unparseable #SKONTO# payment terms instead of aborting the whole import.
 - #1289 Invoiceimporter does not read payment typecode correctly
 - #1274 upgrade to schematron version 2.6 of XR 3.0
-- #1275 Allow items without VAT, e.g. parent items of sub invoice lines with diverging VAT rates
-- #1285 Apply the CEN rules not only to XRechnung but also to the profiles BASIC and EN 16931
 - #1303 Respect allowances, charges and basis quantity when recalculating item prices from line totals.
 - #1305 Minor component updates (jackson, slf4j, verapdf, xmlunit).
 - #904 / #1306 Report a Schematron that fails to run as an exception.
 - #937 Display the invoicee (InvoiceeTradeParty) in the visualization.
 - #967 / #1307 Read the filename set in the ValidationContext in XMLValidator.
+- #1285 Apply the CEN rules not only to XRechnung but also to the profiles BASIC and EN 16931
 - #1308 Add native support for IndustryAssignedID (BT-X-532 / Producer Part Number).
 - #521 / #1310 Validation report contains all results as XML again.
 - #1314 Add pdf-errors to the pdf-validation result visualization.

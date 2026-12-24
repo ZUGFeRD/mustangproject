@@ -844,4 +844,32 @@ public class XMLValidatorTest extends ResourceCase {
 		assertThat(actual).valueByXPath("count(//error)").asInt().isEqualTo(4);
 		assertThat(actual).valueByXPath("/validation/summary/@status").isEqualTo("invalid");
 	}
+
+	/***
+	 * the CEN rules are not only applied to XRechnung but also to BASIC and EN 16931 (#1285).
+	 * They are not applied to EXTENDED, which allows elements the CEN rules reject.
+	 */
+	@Test
+	public void testCENRulesAppliedToBasicAndEN16931() throws Exception {
+		final String basic = "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic";
+		final String xml = new String(getResourceAsByteArray("validV2Basic.xml"), StandardCharsets.UTF_8);
+		// CII-DT-031 is a rule of the CEN Schematron only
+		final String withCurrency = xml.replace("<ram:TaxBasisTotalAmount>", "<ram:TaxBasisTotalAmount currencyID=\"EUR\">");
+		assertFalse(xml.equals(withCurrency));
+
+		assertFalse(validateString(xml).contains("CII-DT-031"));
+		for (final String guideline : new String[]{basic, "urn:cen.eu:en16931:2017"}) {
+			final String result = validateString(withCurrency.replace(basic, guideline));
+			assertTrue(result.contains("[CII-DT-031]"), guideline);
+			assertThat("<validation>" + result + "</validation>").valueByXPath("/validation/summary/@status").isEqualTo("invalid");
+		}
+		assertFalse(validateString(withCurrency.replace(basic, "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended")).contains("CII-DT-031"));
+	}
+
+	private static String validateString(String xml) throws IrrecoverableValidationError {
+		final XMLValidator xv = new XMLValidator(new ValidationContext(null));
+		xv.setStringContent(xml);
+		xv.validate();
+		return xv.getXMLResult();
+	}
 }

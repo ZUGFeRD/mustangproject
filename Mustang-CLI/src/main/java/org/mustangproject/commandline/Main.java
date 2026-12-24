@@ -834,8 +834,8 @@ public class Main {
 					// (factur-x.xml, XMP prefix fx, fx:Version 1.0, Factur-X BR-HYBRID-04/05/08/10/13).
 					// --format zf --version 2 deliberately keeps the ZUGFeRD 2.0 conventions.
 					System.err.println("Warning: --format zf --version 2 creates a ZUGFeRD 2.0 file"
-						+ " (zugferd-invoice.xml, XMP prefix zf), which current validators reject."
-						+ " For ZUGFeRD 2.x please use --format fx --version 1 (Factur-X 1.0).");
+						+ " (zugferd-invoice.xml)."
+						+ " For ZUGFeRD 2.x please use --format fx --version 1 (Factur-X 1.x).");
 				}
 				ze.disableFacturX();
 			}

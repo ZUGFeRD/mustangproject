@@ -230,6 +230,9 @@ public class SubInvoiceLineExportTest {
 				"XML must contain DETAIL LineStatusReasonCode");
 			assertTrue(xml.contains("<ram:LineStatusReasonCode>GROUP</ram:LineStatusReasonCode>"),
 				"XML must contain GROUP LineStatusReasonCode");
+			assertFalse(lineXML(xml, "01").contains("ApplicableTradeTax"), "the parent item must not state any VAT");
+			assertTrue(lineXML(xml, "0101").contains("<ram:RateApplicablePercent>19.00</ram:RateApplicablePercent>"));
+			assertTrue(lineXML(xml, "0102").contains("<ram:RateApplicablePercent>7.00</ram:RateApplicablePercent>"));
 
 			exporter.export(TARGET_VATLESS_PDF);
 		}
@@ -262,7 +265,49 @@ public class SubInvoiceLineExportTest {
 		// DETAIL: 0101=600, 0102=450 = 1050
 		TransactionCalculator tc = new TransactionCalculator(reimported);
 		assertEquals(new BigDecimal("200.00"), tc.getTotal().setScale(2));
+
+		// the missing VAT must survive the import, and also exporting the imported invoice again
+		assertNull(rGroup01.getProduct().getVATPercent());
+		assertEquals(0, new BigDecimal("19").compareTo(rDetail0101.getProduct().getVATPercent()));
+		assertEquals(0, new BigDecimal("7").compareTo(rDetail0102.getProduct().getVATPercent()));
+		assertFalse(lineXML(toXML(reimported, "EXTENDED"), "01").contains("ApplicableTradeTax"));
+
+		// other profiles do not know parent items, there every item needs its VAT category
+		assertTrue(lineXML(toXML(reimported, "EN16931"), "01").contains("<ram:CategoryCode>Z</ram:CategoryCode>"));
 	}
+
+	/** an ordinary item without VAT rate is zero rated, only parent items may omit the VAT */
+	@Test
+	public void testOrdinaryLineWithoutVATIsZeroRated() {
+		Item item = new Item(new Product("Zero rated", "", "H87"), new BigDecimal("10.00"), new BigDecimal("1.0000"));
+		item.setId("1");
+		Invoice invoice = new Invoice().setNumber("SUB-INV-003").setIssueDate(new Date()).setDeliveryDate(new Date()).setDueDate(new Date())
+			.setSender(new TradeParty("Test Seller", "Test Street 1", "12345", "Test City", "DE").addVATID("DE123456789"))
+			.setRecipient(new TradeParty("Test Buyer", "Buyer Street 1", "54321", "Buyer City", "DE"))
+			.addItem(item);
+
+		String line = lineXML(toXML(invoice, "EXTENDED"), "1");
+		assertTrue(line.contains("<ram:CategoryCode>Z</ram:CategoryCode>"));
+		assertTrue(line.contains("<ram:RateApplicablePercent>0.00</ram:RateApplicablePercent>"));
+	}
+
+	private static String toXML(Invoice invoice, String profile) {
+		ZUGFeRD2PullProvider provider = new ZUGFeRD2PullProvider();
+		provider.setProfile(Profiles.getByName(profile));
+		provider.generateXML(invoice);
+		return new String(provider.getXML(), StandardCharsets.UTF_8);
+	}
+
+	/** @return the XML of the item with the given line ID */
+	private static String lineXML(String xml, String lineID) {
+		for (String line : xml.split("<ram:IncludedSupplyChainTradeLineItem>")) {
+			if (line.contains("<ram:LineID>" + lineID + "</ram:LineID>")) {
+				return line.substring(0, line.indexOf("</ram:IncludedSupplyChainTradeLineItem>"));
+			}
+		}
+		throw new AssertionError("no item " + lineID);
+	}
+
 	private Item findItemById(Invoice invoice, String id) {
 		for (IZUGFeRDExportableItem item : invoice.getZFItems()) {
 			if (item instanceof Item && id.equals(item.getId())) {

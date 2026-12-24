@@ -319,8 +319,11 @@ public class ZUGFeRDExporterFromA3 extends XRExporter implements IZUGFeRDExporte
 
 
 	/***
-	 * Generate ZF2.0/2.1 files with filename zugferd-invoice.xml instead of factur-x.xml
+	 * Generate ZF2.0 files with PDF metadata in zf namespace prefix,
+	 * filename zugferd-invoice.xml instead of factur-x.xml
+	 * @deprecated because Factur-X 1.x=ZUGFeRD 2.x should be used
 	 */
+	@Deprecated
 	@Override
 	public IZUGFeRDExporter disableFacturX() {
 		isFacturX = false;

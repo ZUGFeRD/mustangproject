@@ -652,11 +652,14 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 
 				xml.append("</ram:SpecifiedLineTradeDelivery>");
 				xml.append("<ram:SpecifiedLineTradeSettlement>");
-				if (currentItem.getProduct().getVATPercent() != null || currentItem.getProduct().getTaxCategoryCode().equals(TaxCategoryCodeTypeConstants.ZEROTAXPRODUCTS)) {
-					/**
-					 * VAT percent *can* be null (not 0) in extended
-					 * if and on a parent item which has subitems with mixed VAT rates #1275
-					 */
+				/*
+				 * VAT percent *can* be null (not 0) in extended
+				 * if and on a parent item which has subitems with mixed VAT rates #1275,
+				 * any other item without VAT percent is zero rated
+				 */
+				boolean isParentWithoutVAT = currentItem.getProduct().getVATPercent() == null && !currentItem.isCalculationRelevant()
+					&& (profile == Profiles.getByName("EXTENDED") || profile == Profiles.getByName("EXTENDED-CTC-FR"));
+				if (!isParentWithoutVAT && (currentItem.getProduct().getVATPercent() != null || currentItem.getProduct().getTaxCategoryCode().equals(TaxCategoryCodeTypeConstants.ZEROTAXPRODUCTS))) {
 					xml.append("<ram:ApplicableTradeTax>");
 					// <CalculatedAmount/>
 					xml.append("<ram:TypeCode>VAT</ram:TypeCode>");
@@ -678,11 +681,6 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 						xml.append("<ram:RateApplicablePercent>" + vatFormat(vatValue) + "</ram:RateApplicablePercent>");
 					}
 					xml.append("</ram:ApplicableTradeTax>");
-
- 				} else {
-//					if (getProfile() != Profiles.getByName("Extended")) {
-//						throw new Exception("VAT percent may only be undefined for non-Z rated goods in subinvoice line products");
-//					}
 				}
 
 				if (currentItem.getDetailedDeliveryPeriodFrom() != null || currentItem.getDetailedDeliveryPeriodTo() != null) {
