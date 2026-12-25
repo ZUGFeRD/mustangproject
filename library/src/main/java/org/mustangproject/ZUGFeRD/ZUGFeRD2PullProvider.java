@@ -152,7 +152,11 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 		if (party.getName() != null && !party.getName().isEmpty()) {
 			xml.append("<ram:Name>" + XMLTools.encodeXML(party.getName()) + "</ram:Name>");
 		}
-		if (party.getDescription() != null) {
+		boolean isEN16931OrHigher = profile == Profiles.getByName("EN16931")
+			|| profile == Profiles.getByName("EXTENDED")
+			|| profile == Profiles.getByName("EXTENDED-CTC-FR")
+			|| profile == Profiles.getByName("XRechnung");
+		if (party.getDescription() != null && isEN16931OrHigher) {
 			xml.append("<ram:Description>" + XMLTools.encodeXML(party.getDescription()) + "</ram:Description>");
 		}
 		if (party.getLegalOrganisation() != null) {
@@ -170,7 +174,7 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 			xml.append("</ram:SpecifiedLegalOrganization>");
 		}
 
-		if (party.getContact() != null && (isSender || profile == Profiles.getByName("EN16931") || profile == Profiles.getByName("EXTENDED") || profile == Profiles.getByName("EXTENDED-CTC-FR") || profile == Profiles.getByName("XRechnung"))) {
+		if (party.getContact() != null && isEN16931OrHigher) {
 			String definedTradeContactXML = "";
 			if (party.getContact().getName() != null) {
 				definedTradeContactXML += "<ram:PersonName>"
