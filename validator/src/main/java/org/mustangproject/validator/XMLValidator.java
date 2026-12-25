@@ -14,6 +14,8 @@ import java.util.Arrays;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.transform.stream.StreamSource;
@@ -61,6 +63,19 @@ public class XMLValidator extends Validator {
 	private static final String EN16931_UBL_SCHEMATRON = "/xslt/en16931schematron/EN16931-UBL-validation.xslt";
 	private static final String OX10_COMFORT_XSLT = "/xslt/OX_10/comfort/SCRDMCCBDACIOMessageStructure_100pD20B_COMFORT.xslt";
 	private static final String BYTE_ORDER_MARK = "\uFEFF";
+	private static final Map<String, String> XRECHNUNG_PROFILES = Map.ofEntries(
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_1.2", "12"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.0", "20"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.0#conformant#urn:xoev-de:kosit:extension:xrechnung_2.0", "20"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.1", "21"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.1#conformant#urn:xoev-de:kosit:extension:xrechnung_2.1", "21"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.2", "22"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.2#conformant#urn:xoev-de:kosit:extension:xrechnung_2.2", "22"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3", "23"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3#conformant#urn:xoev-de:kosit:extension:xrechnung_2.3", "23"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0", "30"),
+		Map.entry("urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0", "30")
+	);
 
 	/** the XML to validate, without a leading byte order mark */
 	protected String zfXML = "";
@@ -236,6 +251,7 @@ public class XMLValidator extends Validator {
 				boolean isExtended = false;
 				boolean isExtendedFR = false;
 				boolean isXRechnung = false;
+				String xrechnungVersion = null;
 				String currentXPZ12VersionDir = "XP_Z12_014";
 				int mainSchematronSectionErrorTypeCode = 4;
 				String xsltFilename = null;
@@ -281,7 +297,10 @@ public class XMLValidator extends Validator {
 
 					isExtended = contextProfile.contains("extended");
 					isExtendedFR = contextProfile.contains("extended-ctc-fr");
-					isXRechnung = contextProfile.contains("xrechnung");
+					isXRechnung = isXRechnungProfile(contextProfile);
+					if (isXRechnung) {
+						xrechnungVersion = XRECHNUNG_PROFILES.get(contextProfile);
+					}
 
 					if (isExtended || isXRechnung) {
 						isEN16931 = false; // the uri for extended is urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended and thus contains en16931...
@@ -331,7 +350,7 @@ public class XMLValidator extends Validator {
 				} else if ("Invoice".equalsIgnoreCase(rootLocalName) || rootLocalName.equalsIgnoreCase("CreditNote")) {
 					context.setGeneration("2");
 					context.setFormat("UBL");
-					isXRechnung = contextProfile.contains("xrechnung");
+					isXRechnung = isXRechnungProfile(contextProfile);
 					// UBL
 					LOGGER.debug("UBL");
 					validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), "UBL_21/maindoc/UBL-" + rootLocalName + "-2.1.xsd", 18, EPart.fx);
@@ -340,24 +359,21 @@ public class XMLValidator extends Validator {
 					mainSchematronSectionErrorTypeCode = 24;
 
 					if (isXRechnung) {
-						validateSchematron(zfXML, xsltFilename, 24, ESeverity.error);
-						/*
-						the validation against the XRechnung Schematron will happen below but a
-						XRechnung is a EN16931 subset so the validation vis a vis FACTUR-X_EN16931.xslt=schematron also has to pass
-						* */
-						//validateSchema(zfXML.getBytes(StandardCharsets.UTF_8), "ZF_211/EN16931/FACTUR-X_EN16931.xsd", 18, EPart.fx);
-						String xrVersion = contextProfile.substring(contextProfile.length() - 3).replace(".", "");
-
-						List<String> supportedVersions = Arrays.asList("12", "20", "21", "22", "23", "30");
-						if (!supportedVersions.contains(xrVersion)) {
-							throw new Exception("Unsupported XR version");
+						xrechnungVersion = XRECHNUNG_PROFILES.get(contextProfile);
+						if (xrechnungVersion == null) {
+							addUnsupportedProfileResultItem();
+						} else {
+							validateSchematron(zfXML, xsltFilename, 24, ESeverity.error);
+							/*
+							the validation against the XRechnung Schematron will happen below but a
+							XRechnung is a EN16931 subset so the validation vis a vis FACTUR-X_EN16931.xslt=schematron also has to pass
+							* */
+							LOGGER.debug("is XRechnung v{}", xrechnungVersion);
+							// from XRechnung 3 on the published XSLT (.xsl) is used, older versions are compiled from the schematron (.xslt)
+							xsltFilename = getXRechnungXslt(xrechnungVersion, "UBL");
+							XrechnungSeverity = ESeverity.error;
+							mainSchematronSectionErrorTypeCode = 27;
 						}
-						LOGGER.debug("is XRechnung v{}", xrVersion);
-						// from XRechnung 3 on the published XSLT (.xsl) is used, older versions are compiled from the schematron (.xslt)
-						xsltFilename = "/xslt/XR_" + xrVersion + ("30".equals(xrVersion) ? "/XRechnung-UBL-validation.xsl" : "/XRechnung-UBL-validation.xslt");
-						XrechnungSeverity = ESeverity.error;
-						mainSchematronSectionErrorTypeCode = 27;
-
 					}
 
 				} else if ("CrossIndustryDocument".equalsIgnoreCase(rootLocalName)) { // ZUGFeRD 1.0
@@ -393,7 +409,11 @@ public class XMLValidator extends Validator {
 							"urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
 							"urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended"
 						);
-						if (validZF2Profiles.stream().noneMatch(profile -> matchesURI(contextProfile, profile))) {
+						if (isXRechnung) {
+							if (xrechnungVersion == null) {
+								addUnsupportedProfileResultItem();
+							}
+						} else if (validZF2Profiles.stream().noneMatch(profile -> matchesURI(contextProfile, profile))) {
 							addUnsupportedProfileResultItem();
 						}
 					} else /** v1 */ {
@@ -442,7 +462,7 @@ public class XMLValidator extends Validator {
 					if (isXRechnung || isBasic || isEN16931) {
 						validateSchematron(zfXML, "/xslt/en16931schematron/EN16931-CII-validation.xslt", 24, ESeverity.error);
 						//potentially (basic or EN) or definitely validate against XR
-						if (!disableNotices || XrechnungSeverity != ESeverity.notice) {
+						if ((!isXRechnung || xrechnungVersion != null) && (!disableNotices || XrechnungSeverity != ESeverity.notice)) {
 							validateXR(zfXML, XrechnungSeverity);
 						}
 					}
@@ -614,31 +634,62 @@ public class XMLValidator extends Validator {
 	}
 
 	/**
-	 * validate a CII XML against the XRechnung Schematron. The XRechnung version is taken from the
-	 * xrechnung_x.y guideline ID in the XML (1.x, 2.0 to 2.3), anything else is checked against XRechnung 3.
+	 * validate a CII XML against the XRechnung Schematron. If the document declares a known XRechnung
+	 * guideline ID (1.2, 2.0 to 2.3, or 3.0, including extensions), the matching XRechnung Schematron
+	 * is used. Unknown XRechnung guideline IDs are reported as unsupported profiles instead of falling
+	 * back to XRechnung 3. Non-XRechnung invoices (e.g. EN16931 or BASIC checked for notices) are
+	 * checked against XRechnung 3.
 	 * @param xml the CII xml to be checked
 	 * @param errorImpact the severity of the findings, see {@link #validateSchematron(String, String, int, ESeverity)}:
 	 *                    notice for e.g. EN16931 invoices which only should be hinted at XRechnung issues
 	 * @throws IrrecoverableValidationError if anything happened that prevents further checks
 	 */
 	public void validateXR(String xml, ESeverity errorImpact) throws IrrecoverableValidationError {
-
-		//Guideline ID=urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_1.2  or
-		if (xml.contains(":xrechnung_1.")) {
-			validateSchematron(xml, "/xslt/XR_12/XRechnung-CII-validation.xslt", 27, errorImpact);
-		} else if (xml.contains(":xrechnung_2.0")) {
-			// urn:cen.eu:en16931:2017#compliant#urn:xoev-dede:kosit:standard:xrechnung_2.0#conformant#urn:xoev-de:kosit:extension:xrechnung_2.0
-			validateSchematron(xml, "/xslt/XR_20/XRechnung-CII-validation.xslt", 27, errorImpact);
-		} else if (xml.contains(":xrechnung_2.1")) { // This is the default check which is also run on en16931 files to generate notices.
-			validateSchematron(xml, "/xslt/XR_21/XRechnung-CII-validation.xslt", 27, errorImpact);
-		} else if (xml.contains(":xrechnung_2.2")) { // This is the default check which is also run on en16931 files to generate notices.
-			validateSchematron(xml, "/xslt/XR_22/XRechnung-CII-validation.xslt", 27, errorImpact);
-		} else if (xml.contains(":xrechnung_2.3")) { // This is the default check which is also run on en16931 files to generate notices.
-			validateSchematron(xml, "/xslt/XR_23/XRechnung-CII-validation.xslt", 27, errorImpact);
-		} else { // This is the default check which is also run on en16931 files to generate notices.
-			validateSchematron(xml, "/xslt/XR_30/XRechnung-CII-validation.xsl", 27, errorImpact);
+		String profile = context.getProfile();
+		if (profile == null) {
+			profile = extractProfileFromXml(xml);
+			if (profile != null) {
+				context.setProfile(profile);
+			}
 		}
+		if (isXRechnungProfile(profile)) {
+			String xrVersion = XRECHNUNG_PROFILES.get(profile);
+			if (xrVersion == null) {
+				addUnsupportedProfileResultItem();
+				return;
+			}
+			validateSchematron(xml, getXRechnungXslt(xrVersion, "CII"), 27, errorImpact);
+		} else { // This is the default check which is also run on en16931 files to generate notices.
+			validateSchematron(xml, getXRechnungXslt("30", "CII"), 27, errorImpact);
+		}
+	}
 
+	private static boolean isXRechnungProfile(String profile) {
+		return profile != null && profile.toLowerCase(Locale.ROOT).contains("xrechnung");
+	}
+
+	private static String getXRechnungXslt(String xrVersion, String syntax) {
+		String ext = "30".equals(xrVersion) ? ".xsl" : ".xslt";
+		return "/xslt/XR_" + xrVersion + "/XRechnung-" + syntax + "-validation" + ext;
+	}
+
+	private static String extractProfileFromXml(String xml) {
+		try {
+			DocumentBuilder db = XMLTools.getDocumentBuilder(true);
+			Document doc = db.parse(new InputSource(new StringReader(xml)));
+			XPath xpath = XPathFactory.newInstance().newXPath();
+			XPathExpression expr = xpath.compile(
+				"(//*[local-name()=\"GuidelineSpecifiedDocumentContextParameter\"]/*[local-name()=\"ID\"])/text()|//*[local-name()=\"CustomizationID\"]/text()");
+			NodeList ndList = (NodeList) expr.evaluate(doc, XPathConstants.NODESET);
+			String profile = null;
+			for (int i = 0; i < ndList.getLength(); i++) {
+				profile = ndList.item(i).getNodeValue();
+			}
+			return profile == null ? null : profile.trim();
+		} catch (Exception e) {
+			LOGGER.debug("Could not extract guideline profile from XML", e);
+			return null;
+		}
 	}
 
 

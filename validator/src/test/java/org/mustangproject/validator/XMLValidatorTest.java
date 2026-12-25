@@ -866,6 +866,77 @@ public class XMLValidatorTest extends ResourceCase {
 		assertFalse(validateString(withCurrency.replace(basic, "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended")).contains("CII-DT-031"));
 	}
 
+	@Test
+	public void testUnknownXRechnungGuidelineIdIsRejected() throws Exception {
+		final String validCiiId = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
+		final String validCiiXml = new String(getResourceAsByteArray("validXRV30.xml"), StandardCharsets.UTF_8);
+		assertTrue(validCiiXml.contains(validCiiId));
+
+		// Valid XRechnung 3.0 CIUS and Extension IDs remain valid
+		assertThat("<validation>" + validateString(validCiiXml) + "</validation>")
+			.valueByXPath("/validation/summary/@status").isEqualTo("valid");
+		final String extensionId = validCiiId + "#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0";
+		final String extensionResult = validateString(validCiiXml.replace(validCiiId, extensionId));
+		assertThat("<validation>" + extensionResult + "</validation>")
+			.valueByXPath("/validation/summary/@status").isEqualTo("valid");
+		assertFalse(extensionResult.contains("type=\"25\""));
+
+		// Unknown XRechnung CII guideline IDs must fail with error 25 instead of falling back to XR 3.0 (#1343)
+		for (final String unknownId : new String[]{
+			"urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_3.0",
+			"urn:xoev-de:kosit:standard:xrechnung_3.0",
+			"urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.1",
+			"urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#extra"
+		}) {
+			final String invalidXml = validCiiXml.replace(validCiiId, unknownId);
+			final String result = validateString(invalidXml);
+			assertThat("<validation>" + result + "</validation>")
+				.valueByXPath("/validation/summary/@status").isEqualTo("invalid");
+			assertTrue(result.contains("<error type=\"25\""), unknownId + " -> " + result);
+			assertFalse(result.contains("BR-DE-21"), "Must not fall back to XR 3.0 for " + unknownId);
+		}
+
+		// Direct validateXR() call with unknown XRechnung guideline ID must also report error 25
+		final ValidationContext directCtx = new ValidationContext(null);
+		final XMLValidator directXv = new XMLValidator(directCtx);
+		directXv.validateXR(
+			validCiiXml.replace(validCiiId, "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_3.0"),
+			ESeverity.error
+		);
+		assertFalse(directCtx.isValid());
+		assertTrue(directXv.getXMLResult().contains("<error type=\"25\""));
+		assertFalse(directXv.getXMLResult().contains("BR-DE-21"));
+
+		// Unknown XRechnung UBL customization IDs must also fail with error 25 instead of matching only last 3 chars
+		final String validUblId = "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.1";
+		final String validUblXml = new String(getResourceAsByteArray("01.01a-INVOICE_ubl.xml"), StandardCharsets.UTF_8);
+		assertTrue(validUblXml.contains(validUblId));
+
+		for (final String unknownUblId : new String[]{
+			"urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_3.0",
+			"urn:xoev-de:kosit:standard:xrechnung_2.1"
+		}) {
+			final String result = validateString(validUblXml.replace(validUblId, unknownUblId));
+			assertThat("<validation>" + result + "</validation>")
+				.valueByXPath("/validation/summary/@status").isEqualTo("invalid");
+			assertTrue(result.contains("<error type=\"25\""), unknownUblId + " -> " + result);
+			assertFalse(result.contains("BR-DE-21"), "Must not run XR Schematron for " + unknownUblId);
+		}
+	}
+
+	@Test
+	public void testXRechnungVersionIsTakenFromGuidelineIdNotBodyText() throws Exception {
+		final String validCiiXml = new String(getResourceAsByteArray("validXRV30.xml"), StandardCharsets.UTF_8);
+		final String noteMarker = "Es gelten unsere Allgem.";
+		assertTrue(validCiiXml.contains(noteMarker));
+		final String xmlWithOldVersionInNote = validCiiXml.replace(noteMarker, "Migration von :xrechnung_2.0. " + noteMarker);
+
+		final String result = validateString(xmlWithOldVersionInNote);
+		assertThat("<validation>" + result + "</validation>")
+			.valueByXPath("/validation/summary/@status").isEqualTo("valid");
+		assertFalse(result.contains("XR_20"), "Body text must not override BT-24 XRechnung version");
+	}
+
 	private static String validateString(String xml) throws IrrecoverableValidationError {
 		final XMLValidator xv = new XMLValidator(new ValidationContext(null));
 		xv.setStringContent(xml);
