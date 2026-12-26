@@ -120,6 +120,36 @@ public class CliIT {
 		return result;
 	}
 
+	/** the PDF report is written in the requested language, an unknown one is rejected */
+	@Test
+	public void testValidateLogAsPDFLanguage() throws Exception {
+		Path report = Paths.get("target/cii_result.pdf");
+		assertTrue(validateLogAsPDF(report, "fr").contains("<validation"));
+		assertTrue(Files.exists(report));
+		String pdf = new String(Files.readAllBytes(report), java.nio.charset.StandardCharsets.ISO_8859_1);
+		assertTrue(pdf.contains("/Lang (fr"), "the PDF is marked as French");
+
+		assertTrue(validateLogAsPDF(report, "xx").contains("Unknown language 'xx'"));
+		assertFalse(Files.exists(report));
+	}
+
+	private String validateLogAsPDF(Path report, String language) throws Exception {
+		Files.deleteIfExists(report);
+		String configuredJar = System.getProperty("cli.jar");
+		Path jar = configuredJar != null ? Paths.get(configuredJar)
+			: Files.newDirectoryStream(Paths.get("target"), "Mustang-CLI-*.jar").iterator().next();
+		ProcessBuilder pb = new ProcessBuilder("java", "-jar", jar.toAbsolutePath().toString(),
+			"--action", "validate", "--source", Paths.get("src/test/resources/cii.xml").toAbsolutePath().toString(),
+			"--log-as-pdf", "--language", language, "--disable-file-logging");
+		// the report is written to the working directory
+		pb.directory(new File("target"));
+		pb.redirectErrorStream(true);
+		Process process = pb.start();
+		String result = getOutput(process);
+		process.waitFor(30, TimeUnit.SECONDS);
+		return result;
+	}
+
 	private String getOutput(Process process) throws IOException {
 		BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
 		StringBuilder builder = new StringBuilder();
