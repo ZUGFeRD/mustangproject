@@ -793,7 +793,7 @@ public class Main {
 				Profile xmlProfile = getProfileOfXML(standard, xmlContent);
 				if (xmlProfile != null && !xmlProfile.getName().equals(zfConformanceLevelProfile.getName())) {
 					System.err.println("Warning: the XML declares the profile " + xmlProfile.getName()
-						+ " (" + xmlProfile.getID() + "), but " + zfConformanceLevelProfile.getName()
+						+ ", but " + zfConformanceLevelProfile.getName()
 						+ " was requested. Using " + xmlProfile.getName()
 						+ " so that the PDF metadata matches the embedded XML.");
 					zfConformanceLevelProfile = xmlProfile;
@@ -876,7 +876,8 @@ public class Main {
 		if (!matcher.find()) {
 			return null;
 		}
-		String guideline = matcher.group(1);
+		// ZUGFeRD 2.0 had its own profile IDs, e.g. urn:zugferd.de:2p0:minimum (#1392)
+		String guideline = matcher.group(1).replace("urn:zugferd.de:2p0:", "urn:factur-x.eu:1p0:");
 		if (guideline.contains("urn:xeinkauf.de:kosit:xrechnung")) {
 			return Profiles.getByName(standard, "XRECHNUNG", 2);
 		}

@@ -102,14 +102,42 @@ public class CliIT {
 		assertFalse(pdf.contains("urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"), "no Factur-X XMP namespace");
 	}
 
+	/**
+	 * The ConformanceLevel also has to follow the XML if it uses a profile ID of ZUGFeRD 2.0 (#1392).
+	 */
+	@Test
+	public void testCombineZF2RecognizesZUGFeRD20ProfileIDs() throws Exception {
+		String[][] profiles = {
+			{"urn:zugferd.de:2p0:minimum", "MINIMUM"},
+			{"urn:zugferd.de:2p0:basicwl", "BASIC WL"},
+			{"urn:cen.eu:en16931:2017#compliant#urn:zugferd.de:2p0:basic", "BASIC"},
+		};
+		String cii = Files.readString(Paths.get("src/test/resources/cii.xml"));
+		for (String[] profile : profiles) {
+			Path xml = Paths.get("target/zf20.xml");
+			Files.writeString(xml, cii.replace(">urn:cen.eu:en16931:2017<", ">" + profile[0] + "<"));
+			Path output = Paths.get("target/combined-zf20-profile.pdf");
+			// EXTENDED is requested on purpose
+			combine(xml, output, "zf", "2");
+
+			String pdf = new String(Files.readAllBytes(output), java.nio.charset.StandardCharsets.ISO_8859_1);
+			assertTrue(pdf.contains("(zugferd-invoice.xml)"), "embedded file is named zugferd-invoice.xml");
+			assertTrue(pdf.contains("zf:ConformanceLevel>" + profile[1] + "<"), "XMP ConformanceLevel matches " + profile[0]);
+		}
+	}
+
 	private String combine(Path output, String format, String version) throws Exception {
+		return combine(Paths.get("src/test/resources/cii.xml"), output, format, version);
+	}
+
+	private String combine(Path xml, Path output, String format, String version) throws Exception {
 		Files.deleteIfExists(output);
 		String configuredJar = System.getProperty("cli.jar");
 		Path jar = configuredJar != null ? Paths.get(configuredJar)
 			: Files.newDirectoryStream(Paths.get("target"), "Mustang-CLI-*.jar").iterator().next();
 		ProcessBuilder pb = new ProcessBuilder("java", "-jar", jar.toString(),
 			"--action", "combine", "--source", "src/test/resources/EmptyPDFA1.pdf",
-			"--source-xml", "src/test/resources/cii.xml", "--out", output.toString(),
+			"--source-xml", xml.toString(), "--out", output.toString(),
 			"--format", format, "--version", version, "--profile", "T", "--no-additional-attachments",
 			"--disable-file-logging");
 		pb.redirectErrorStream(true);
