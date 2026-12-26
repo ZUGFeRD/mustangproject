@@ -981,6 +981,7 @@ public class ZUGFeRDInvoiceImporter {
 
 		xpr = xpath.compile("//*[local-name()=\"PaymentMeans\"]"); //UBL only
 		NodeList paymentMeansNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
+		String debitedIBAN = null, debitMeansCode = null, debitMeansInformation = null;
 
 		for (int i = 0; i < paymentMeansNodes.getLength(); i++) {
 			// XMLTools.trimOrNull(nodes.item(i)))) {
@@ -991,7 +992,15 @@ public class ZUGFeRDInvoiceImporter {
 			IBAN = null;
 			BIC = null;
 			accountName = null;
+			paymentMeansCode = null;
+			paymentMeansInformation = null;
+			boolean hasMandate = false;
 			for (int meansChildIndex = 0; meansChildIndex < paymentMeansChilds.getLength(); meansChildIndex++) {
+				if (paymentMeansChilds.item(meansChildIndex).getLocalName() != null
+					&& paymentMeansChilds.item(meansChildIndex).getLocalName().equals("PaymentMeansCode")) {
+					paymentMeansCode = XMLTools.trimOrNull(paymentMeansChilds.item(meansChildIndex));
+					paymentMeansInformation = XMLTools.trimOrNull(paymentMeansChilds.item(meansChildIndex).getAttributes().getNamedItem("name"));
+				}
 				if (paymentMeansChilds.item(meansChildIndex).getLocalName() != null
 					&& paymentMeansChilds.item(meansChildIndex).getLocalName().equals("PayeeFinancialAccount")) {
 					NodeList paymentTermChilds = paymentMeansChilds.item(meansChildIndex).getChildNodes();
@@ -1021,6 +1030,15 @@ public class ZUGFeRDInvoiceImporter {
 					for (int paymentMandateChildIndex = 0; paymentMandateChildIndex < paymentMandateChilds.getLength(); paymentMandateChildIndex++) {
 						if (paymentMandateChilds.item(paymentMandateChildIndex).getLocalName() != null && paymentMandateChilds.item(paymentMandateChildIndex).getLocalName().equals("ID")) {
 							directDebitMandateID = paymentMandateChilds.item(paymentMandateChildIndex).getTextContent();
+							hasMandate = true;
+						}
+						if (paymentMandateChilds.item(paymentMandateChildIndex).getLocalName() != null && paymentMandateChilds.item(paymentMandateChildIndex).getLocalName().equals("PayerFinancialAccount")) {
+							NodeList accountChilds = paymentMandateChilds.item(paymentMandateChildIndex).getChildNodes();
+							for (int accountChildIndex = 0; accountChildIndex < accountChilds.getLength(); accountChildIndex++) {
+								if (accountChilds.item(accountChildIndex).getLocalName() != null && accountChilds.item(accountChildIndex).getLocalName().equals("ID")) {
+									debitedIBAN = XMLTools.trimOrNull(accountChilds.item(accountChildIndex));
+								}
+							}
 						}
 					}
 
@@ -1028,6 +1046,11 @@ public class ZUGFeRDInvoiceImporter {
 			}
 			if (IBAN != null) {
 				BankDetails bd = new BankDetails(IBAN);
+				if (paymentMeansCode != null) {
+					bd.setPaymentMeansCode(paymentMeansCode);
+				}
+				// optional (BT-82), null replaces the default text of the class
+				bd.setPaymentMeansInformation(paymentMeansInformation);
 				if (BIC != null) {
 					bd.setBIC(BIC);
 				}
@@ -1038,8 +1061,20 @@ public class ZUGFeRDInvoiceImporter {
 			} else {
 				IBAN = previousIBAN;
 			}
+			if (hasMandate) {
+				debitMeansCode = paymentMeansCode;
+				debitMeansInformation = paymentMeansInformation;
+			}
+		}
 
-
+		boolean isUBL = paymentMeansNodes.getLength() > 0;
+		if (isUBL) {
+			// the direct debit has the code and text of the payment means with the mandate
+			paymentMeansCode = debitMeansCode;
+			paymentMeansInformation = debitMeansInformation;
+			if (debitedIBAN != null) {
+				IBAN = debitedIBAN;
+			}
 		}
 
 		zpp.setIssueDate(issueDate).setDueDate(dueDate).setDeliveryDate(deliveryDate).setSender(new TradeParty(SellerNodes)).setRecipient(new TradeParty(BuyerNodes)).setNumber(number).setDocumentName(documentName).setDocumentCode(typeCode);
@@ -1049,7 +1084,7 @@ public class ZUGFeRDInvoiceImporter {
 			if (paymentMeansCode != null) {
 				d.setPaymentMeansCode(paymentMeansCode);
 			}
-			if (paymentMeansInformation != null) {
+			if (paymentMeansInformation != null || isUBL) {
 				d.setPaymentMeansInformation(paymentMeansInformation);
 			}
 			zpp.getSender().addDebitDetails(d);
