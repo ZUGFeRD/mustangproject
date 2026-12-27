@@ -920,9 +920,8 @@ public class ZUGFeRDInvoiceImporter {
 						if (paymentMeansCode != null) {
 							bd.setPaymentMeansCode(paymentMeansCode);
 						}
-						if (paymentMeansInformation != null) {
-							bd.setPaymentMeansInformation(paymentMeansInformation);
-						}
+						// optional (BT-82), null replaces the default text of the class
+						bd.setPaymentMeansInformation(paymentMeansInformation);
 						if (BIC != null) {
 							bd.setBIC(BIC);
 						}
@@ -1049,7 +1048,7 @@ public class ZUGFeRDInvoiceImporter {
 			if (paymentMeansCode != null) {
 				d.setPaymentMeansCode(paymentMeansCode);
 			}
-			if (paymentMeansInformation != null) {
+			if (paymentMeansNodes.getLength() == 0) { // CII only, the text is not read from UBL
 				d.setPaymentMeansInformation(paymentMeansInformation);
 			}
 			zpp.getSender().addDebitDetails(d);
