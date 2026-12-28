@@ -5,6 +5,7 @@
 - #1275 Allow items without VAT, e.g. parent items of sub invoice lines with diverging VAT rates
 - #1406 PDF validation report with Mustang logo and also in English and French, CLI: --action validate --log-as-pdf --language <en|fr|de>
 - PDF validation report: fill the column "Code" with the ID of the rule
+- CII import: a payee account no longer replaces the debited account of a direct debit (BT-91)
 
 2.28.0
 =======
