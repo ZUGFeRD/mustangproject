@@ -170,6 +170,50 @@ public class ImportFixesTest {
 	}
 
 	/**
+	 * CII: the account of the payee (BT-84) was returned as the debited account (BT-91), and as an account of the buyer.
+	 */
+	@Test
+	public void testCIIDirectDebitDoesNotUsePayeeAccount() throws Exception {
+		Invoice invoice = importer(readResource("ZF260_Beispiele/4. EXTENDED/X01_Dauermietrechnung_u_Nebenkostenabrechnung/"
+			+ "X01_01_600700800900_Dauermietrechnung_unbefristet_.xml")).extractInvoice();
+
+		assertEquals(1, invoice.getSender().getDebitDetails().size());
+		assertEquals("DE75512108001245126199", invoice.getSender().getDebitDetails().get(0).getIBAN());
+		assertEquals("59", invoice.getSender().getDebitDetails().get(0).getPaymentMeansCode());
+
+		assertEquals(1, invoice.getRecipient().getBankDetails().size());
+		assertEquals("DE75512108001245126199", invoice.getRecipient().getBankDetails().get(0).getIBAN());
+		assertNull(invoice.getRecipient().getBankDetails().get(0).getBIC());
+
+		assertEquals(1, invoice.getSender().getBankDetails().size());
+		assertEquals("DE89370400440532013000", invoice.getSender().getBankDetails().get(0).getIBAN());
+		assertEquals("COBADEFFXXX", invoice.getSender().getBankDetails().get(0).getBIC());
+
+		String generated = generate(invoice);
+		assertThat(generated).valueByXPath("//*[local-name()='PayerPartyDebtorFinancialAccount']/*[local-name()='IBANID']")
+			.isEqualTo("DE75512108001245126199");
+		assertThat(generated).valueByXPath("//*[local-name()='PayeePartyCreditorFinancialAccount']/*[local-name()='IBANID']")
+			.isEqualTo("DE89370400440532013000");
+	}
+
+	/**
+	 * CII: with several payment means, the direct debit has the account and code of the one with the debited account.
+	 */
+	@Test
+	public void testCIIDirectDebitNextToCreditTransfer() throws Exception {
+		String end = "</ram:SpecifiedTradeSettlementPaymentMeans>";
+		String xml = replaceOnce(readResource("cii/minimalDebit.xml"), end, end
+			+ "<ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>58</ram:TypeCode><ram:PayeePartyCreditorFinancialAccount>"
+			+ "<ram:IBANID>DE02120300000000202051</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>" + end);
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals("DE21860000000086001055", invoice.getSender().getDebitDetails().get(0).getIBAN());
+		assertEquals("59", invoice.getSender().getDebitDetails().get(0).getPaymentMeansCode());
+		assertEquals("DE02120300000000202051", invoice.getSender().getBankDetails().get(0).getIBAN());
+	}
+
+	/**
 	 * The payment means text is not read from UBL, there the defaults are kept.
 	 */
 	@Test
