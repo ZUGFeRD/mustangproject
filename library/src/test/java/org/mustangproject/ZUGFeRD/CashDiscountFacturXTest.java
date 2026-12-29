@@ -1,6 +1,7 @@
 package org.mustangproject.ZUGFeRD;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -422,5 +423,54 @@ public class CashDiscountFacturXTest {
 		assertEquals(1, invoice.getCashDiscounts().length);
 		assertEquals(Integer.valueOf(8), invoice.getCashDiscounts()[0].getDays());
 		assertEquals(new BigDecimal("3.00"), invoice.getCashDiscounts()[0].getPercent());
+	}
+
+	private static final String NET_TERM = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>Payable until 24.02.2025 without deduction</ram:Description>" +
+		"<ram:DueDateDateTime><udt:DateTimeString format=\"102\">20250224</udt:DateTimeString></ram:DueDateDateTime>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+	private static final String TEXT_ONLY_TERM = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>Please state the invoice number with your payment</ram:Description>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+	private static final String DISCOUNT_TERM_WITH_BASIS_DATE = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>3% cash discount if paid within 10 days</ram:Description>" +
+		"<ram:ApplicableTradePaymentDiscountTerms>" +
+		"<ram:BasisDateTime><udt:DateTimeString format=\"102\">20250109</udt:DateTimeString></ram:BasisDateTime>" +
+		"<ram:BasisPeriodMeasure unitCode=\"DAY\">10</ram:BasisPeriodMeasure>" +
+		"<ram:BasisAmount>529.87</ram:BasisAmount>" +
+		"<ram:CalculationPercent>3.00</ram:CalculationPercent>" +
+		"</ram:ApplicableTradePaymentDiscountTerms>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+	private static final String DISCOUNT_TERM_WITH_DUE_DATE = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>3% cash discount until 19.01.2025</ram:Description>" +
+		"<ram:DueDateDateTime><udt:DateTimeString format=\"102\">20250119</udt:DateTimeString></ram:DueDateDateTime>" +
+		"<ram:ApplicableTradePaymentDiscountTerms>" +
+		"<ram:CalculationPercent>3.00</ram:CalculationPercent>" +
+		"</ram:ApplicableTradePaymentDiscountTerms>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+
+	private static String importDueDate(String... paymentTerms) throws XPathExpressionException, ParseException {
+		int start = XMLString.indexOf("<ram:SpecifiedTradePaymentTerms>");
+		String end = "</ram:SpecifiedTradePaymentTerms>";
+		String xml = XMLString.substring(0, start) + String.join("", paymentTerms) + XMLString.substring(XMLString.lastIndexOf(end) + end.length());
+
+		Invoice invoice = new ZUGFeRDInvoiceImporter(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8))).extractInvoice();
+		return invoice.getDueDate() == null ? null : new SimpleDateFormat("yyyyMMdd").format(invoice.getDueDate());
+	}
+
+	/** https://github.com/ZUGFeRD/mustangproject/issues/1410 */
+	@Test
+	public void testDueDateDoesNotDependOnTheOrderOfPaymentTerms() throws XPathExpressionException, ParseException {
+		for (String otherTerm : new String[]{TEXT_ONLY_TERM, DISCOUNT_TERM_WITH_BASIS_DATE, DISCOUNT_TERM_WITH_DUE_DATE}) {
+			assertEquals("20250224", importDueDate(NET_TERM, otherTerm), "net term first, then " + otherTerm);
+			assertEquals("20250224", importDueDate(otherTerm, NET_TERM), "net term last, after " + otherTerm);
+		}
+	}
+
+	/** https://github.com/ZUGFeRD/mustangproject/issues/1410 */
+	@Test
+	public void testDueDateWithoutNetTerm() throws XPathExpressionException, ParseException {
+		assertEquals("20250109", importDueDate(DISCOUNT_TERM_WITH_BASIS_DATE, TEXT_ONLY_TERM), "discount base date as a fallback");
+		assertNull(importDueDate(TEXT_ONLY_TERM));
 	}
 }
