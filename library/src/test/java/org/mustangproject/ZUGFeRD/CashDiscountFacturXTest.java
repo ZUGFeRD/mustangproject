@@ -174,6 +174,30 @@ public class CashDiscountFacturXTest {
 		"    </rsm:SupplyChainTradeTransaction>\n" +
 		"  </rsm:CrossIndustryInvoice>";
 
+	private static final String NET_TERM = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>Payable until 24.02.2025 without deduction</ram:Description>" +
+		"<ram:DueDateDateTime><udt:DateTimeString format=\"102\">20250224</udt:DateTimeString></ram:DueDateDateTime>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+	private static final String TEXT_ONLY_TERM = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>Please state the invoice number with your payment</ram:Description>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+	private static final String DISCOUNT_TERM_WITH_BASIS_DATE = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>3% cash discount if paid within 10 days</ram:Description>" +
+		"<ram:ApplicableTradePaymentDiscountTerms>" +
+		"<ram:BasisDateTime><udt:DateTimeString format=\"102\">20250109</udt:DateTimeString></ram:BasisDateTime>" +
+		"<ram:BasisPeriodMeasure unitCode=\"DAY\">10</ram:BasisPeriodMeasure>" +
+		"<ram:BasisAmount>529.87</ram:BasisAmount>" +
+		"<ram:CalculationPercent>3.00</ram:CalculationPercent>" +
+		"</ram:ApplicableTradePaymentDiscountTerms>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+	private static final String DISCOUNT_TERM_WITH_DUE_DATE = "<ram:SpecifiedTradePaymentTerms>" +
+		"<ram:Description>3% cash discount until 19.01.2025</ram:Description>" +
+		"<ram:DueDateDateTime><udt:DateTimeString format=\"102\">20250119</udt:DateTimeString></ram:DueDateDateTime>" +
+		"<ram:ApplicableTradePaymentDiscountTerms>" +
+		"<ram:CalculationPercent>3.00</ram:CalculationPercent>" +
+		"</ram:ApplicableTradePaymentDiscountTerms>" +
+		"</ram:SpecifiedTradePaymentTerms>";
+
 	@Test
 	public void testCashDiscount() throws XPathExpressionException, ParseException {
 		InputStream inputStream = new ByteArrayInputStream(XMLString.getBytes(StandardCharsets.UTF_8));
@@ -424,30 +448,6 @@ public class CashDiscountFacturXTest {
 		assertEquals(Integer.valueOf(8), invoice.getCashDiscounts()[0].getDays());
 		assertEquals(new BigDecimal("3.00"), invoice.getCashDiscounts()[0].getPercent());
 	}
-
-	private static final String NET_TERM = "<ram:SpecifiedTradePaymentTerms>" +
-		"<ram:Description>Payable until 24.02.2025 without deduction</ram:Description>" +
-		"<ram:DueDateDateTime><udt:DateTimeString format=\"102\">20250224</udt:DateTimeString></ram:DueDateDateTime>" +
-		"</ram:SpecifiedTradePaymentTerms>";
-	private static final String TEXT_ONLY_TERM = "<ram:SpecifiedTradePaymentTerms>" +
-		"<ram:Description>Please state the invoice number with your payment</ram:Description>" +
-		"</ram:SpecifiedTradePaymentTerms>";
-	private static final String DISCOUNT_TERM_WITH_BASIS_DATE = "<ram:SpecifiedTradePaymentTerms>" +
-		"<ram:Description>3% cash discount if paid within 10 days</ram:Description>" +
-		"<ram:ApplicableTradePaymentDiscountTerms>" +
-		"<ram:BasisDateTime><udt:DateTimeString format=\"102\">20250109</udt:DateTimeString></ram:BasisDateTime>" +
-		"<ram:BasisPeriodMeasure unitCode=\"DAY\">10</ram:BasisPeriodMeasure>" +
-		"<ram:BasisAmount>529.87</ram:BasisAmount>" +
-		"<ram:CalculationPercent>3.00</ram:CalculationPercent>" +
-		"</ram:ApplicableTradePaymentDiscountTerms>" +
-		"</ram:SpecifiedTradePaymentTerms>";
-	private static final String DISCOUNT_TERM_WITH_DUE_DATE = "<ram:SpecifiedTradePaymentTerms>" +
-		"<ram:Description>3% cash discount until 19.01.2025</ram:Description>" +
-		"<ram:DueDateDateTime><udt:DateTimeString format=\"102\">20250119</udt:DateTimeString></ram:DueDateDateTime>" +
-		"<ram:ApplicableTradePaymentDiscountTerms>" +
-		"<ram:CalculationPercent>3.00</ram:CalculationPercent>" +
-		"</ram:ApplicableTradePaymentDiscountTerms>" +
-		"</ram:SpecifiedTradePaymentTerms>";
 
 	private static String importDueDate(String... paymentTerms) throws XPathExpressionException, ParseException {
 		int start = XMLString.indexOf("<ram:SpecifiedTradePaymentTerms>");
