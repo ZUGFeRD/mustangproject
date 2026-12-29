@@ -729,6 +729,31 @@ public class VisualizationTest extends ResourceCase {
 		assertFalse(fr.contains("Deutschland"));
 	}
 
+	/**
+	 * quantities and unit prices in the PDF of a UBL invoice use the number format of the language,
+	 * quantities keep their decimals, unit prices have at least two (#875)
+	 */
+	@Test
+	public void testPDFVisualizationUBLNumberFormat() throws IOException {
+		String xml = Files.readString(getResourceAsFile("ubl/01.01a-INVOICE.ubl.xml").toPath())
+			.replaceFirst(">1</cbc:InvoicedQuantity>", ">4.0000</cbc:InvoicedQuantity>")
+			.replaceFirst(">1</cbc:InvoicedQuantity>", ">1234.5</cbc:InvoicedQuantity>")
+			.replace(">288.79</cbc:PriceAmount>", ">550</cbc:PriceAmount><cbc:BaseQuantity unitCode=\"XPP\">2.5000</cbc:BaseQuantity>")
+			.replace(">26.07</cbc:PriceAmount>", ">0.12345</cbc:PriceAmount>");
+
+		String de = pdfText(new ZUGFeRDVisualizer().toPDF(xml, Language.DE)).replaceAll("\\s+", " ");
+		assertTrue(de.contains("Menge 4,0000 Einheit"), de);
+		assertTrue(de.contains("Menge 1.234,5 Einheit"), de);
+		assertTrue(de.contains("Preis pro Einheit (netto) 550,00 "), de);
+		assertTrue(de.contains("Preis pro Einheit (netto) 0,12345 "), de);
+		assertTrue(de.contains("Basismenge zum Artikelpreis: 2,5000 "), de);
+
+		String en = pdfText(new ZUGFeRDVisualizer().toPDF(xml, Language.EN)).replaceAll("\\s+", " ");
+		assertTrue(en.contains("Quantity 4.0000 Unit"), en);
+		assertTrue(en.contains("Quantity 1,234.5 Unit"), en);
+		assertTrue(en.contains(" 550.00 "), en);
+	}
+
 	@Test
 	public void testPDFVisualizationSameInstance() {
 		File UBLcreditNoteinputFile = getResourceAsFile("ubl/UBL-CreditNote-2.1-Example.ubl.xml");
