@@ -935,6 +935,8 @@ public class XMLValidatorTest extends ResourceCase {
 		assertThat("<validation>" + result + "</validation>")
 			.valueByXPath("/validation/summary/@status").isEqualTo("valid");
 		assertFalse(result.contains("XR_20"), "Body text must not override BT-24 XRechnung version");
+	}
+
 	/***
 	 * BR-CO-09 accepts the prefix EL of Greek VAT IDs in CII, but still rejects unknown prefixes (#1411)
 	 */
