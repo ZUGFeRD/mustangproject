@@ -89,6 +89,30 @@ public class ImportFixesTest {
 	}
 
 	/**
+	 * In UBL, the party identification with schemeID SEPA (BT-90) was also taken as global ID of the seller (BT-29)
+	 * and replaced e.g. the GLN before it.
+	 */
+	@Test
+	public void testUBLCreditorReferenceIsNotSellerGlobalID() throws Exception {
+		String xml = readResource("ubl/XRECHNUNG_Einfach.ubl.xml");
+		String gln = "<cac:PartyIdentification><cbc:ID schemeID=\"0088\">4000001123452</cbc:ID></cac:PartyIdentification>";
+		String sepa = "<cac:PartyIdentification><cbc:ID schemeID=\"SEPA\">DE98ZZZ09999999999</cbc:ID></cac:PartyIdentification>";
+		String seller = xml.substring(xml.indexOf("<cac:PartyIdentification>"), xml.indexOf("</cac:PartyIdentification>") + "</cac:PartyIdentification>".length());
+
+		for (String identifications : new String[]{gln + sepa, sepa + gln}) {
+			Invoice invoice = importer(replaceOnce(xml, seller, identifications)).extractInvoice();
+			assertEquals("4000001123452", invoice.getSender().getGlobalID());
+			assertEquals("0088", invoice.getSender().getGlobalIDScheme());
+			assertEquals("DE98ZZZ09999999999", invoice.getCreditorReferenceID());
+		}
+
+		Invoice onlySEPA = importer(replaceOnce(xml, seller, sepa)).extractInvoice();
+		assertNull(onlySEPA.getSender().getGlobalID());
+		assertEquals("DE98ZZZ09999999999", onlySEPA.getCreditorReferenceID());
+		assertThat(generate(onlySEPA)).valueByXPath("count(//*[local-name()='SellerTradeParty']/*[local-name()='GlobalID'])").asInt().isEqualTo(0);
+	}
+
+	/**
 	 * UBL: the VAT category of a line (BT-151) was not read. An exempt line (E) became zero rated (Z) and
 	 * lost the exemption reason of its VAT breakdown (BT-120, BT-121).
 	 */
@@ -141,6 +165,46 @@ public class ImportFixesTest {
 		assertEquals("Acct One", bankDetails.get(0).getAccountName());
 		assertNull(bankDetails.get(1).getAccountName());
 		assertEquals("Zahlung durch Überweisung", bankDetails.get(1).getPaymentMeansInformation());
+	}
+
+	/**
+	 * CII: the payment means text (BT-82) is optional, without it the default text of the class was returned and exported.
+	 */
+	@Test
+	public void testCIIBankDetailsWithoutPaymentMeansInformation() throws Exception {
+		Invoice invoice = importer(readResource("test_invoice_note.xml")).extractInvoice();
+
+		BankDetails bankDetails = invoice.getSender().getBankDetails().get(0);
+		assertEquals("58", bankDetails.getPaymentMeansCode());
+		assertNull(bankDetails.getPaymentMeansInformation());
+		assertThat(generate(invoice))
+			.valueByXPath("count(//*[local-name()='SpecifiedTradeSettlementPaymentMeans']/*[local-name()='Information'])")
+			.asInt().isEqualTo(0);
+	}
+
+	@Test
+	public void testCIIDirectDebitWithoutPaymentMeansInformation() throws Exception {
+		Invoice invoice = importer(readResource("cii/minimalDebit.xml")).extractInvoice();
+
+		assertEquals("59", invoice.getSender().getDebitDetails().get(0).getPaymentMeansCode());
+		assertNull(invoice.getSender().getDebitDetails().get(0).getPaymentMeansInformation());
+		assertThat(generate(invoice))
+			.valueByXPath("count(//*[local-name()='SpecifiedTradeSettlementPaymentMeans']/*[local-name()='Information'])")
+			.asInt().isEqualTo(0);
+	}
+
+	/**
+	 * The payment means text is not read from UBL, there the defaults are kept.
+	 */
+	@Test
+	public void testUBLPaymentMeansInformationKeepsDefault() throws Exception {
+		String xml = replaceOnce(readResource("ubl/XRECHNUNG_Einfach.ubl.xml"), "</cac:PaymentMeans>",
+			"<cac:PaymentMandate><cbc:ID>REF A-123</cbc:ID></cac:PaymentMandate></cac:PaymentMeans>");
+
+		Invoice invoice = importer(xml).extractInvoice();
+
+		assertEquals("SEPA direct debit", invoice.getSender().getDebitDetails().get(0).getPaymentMeansInformation());
+		assertEquals("SEPA credit transfer", invoice.getRecipient().getBankDetails().get(0).getPaymentMeansInformation());
 	}
 
 	@Test

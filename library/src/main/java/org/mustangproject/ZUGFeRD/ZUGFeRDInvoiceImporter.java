@@ -807,6 +807,7 @@ public class ZUGFeRDInvoiceImporter {
 		String directDebitMandateID = null;
 		String IBAN = null, proprietaryID = null, BIC = null, paymentMeansCode = null, paymentMeansInformation = null;
 		String accountName = null;
+		Date discountBasisDate = null;
 
 		for (int i = 0; i < headerTradeSettlementNodes.getLength(); i++) {
 			// XMLTools.trimOrNull(nodes.item(i)))) {
@@ -864,9 +865,9 @@ public class ZUGFeRDInvoiceImporter {
 
 					if (hasDiscountTerms) {
 						if (cdBasisDate != null) {
-							dueDate = cdBasisDate;
+							discountBasisDate = cdBasisDate;
 						}
-					} else {
+					} else if (ptDueDate != null) {
 						dueDate = ptDueDate;
 					}
 				}
@@ -920,9 +921,8 @@ public class ZUGFeRDInvoiceImporter {
 						if (paymentMeansCode != null) {
 							bd.setPaymentMeansCode(paymentMeansCode);
 						}
-						if (paymentMeansInformation != null) {
-							bd.setPaymentMeansInformation(paymentMeansInformation);
-						}
+						// optional (BT-82), null replaces the default text of the class
+						bd.setPaymentMeansInformation(paymentMeansInformation);
 						if (BIC != null) {
 							bd.setBIC(BIC);
 						}
@@ -1042,6 +1042,9 @@ public class ZUGFeRDInvoiceImporter {
 
 		}
 
+		if (dueDate == null) {
+			dueDate = discountBasisDate;
+		}
 		zpp.setIssueDate(issueDate).setDueDate(dueDate).setDeliveryDate(deliveryDate).setSender(new TradeParty(SellerNodes)).setRecipient(new TradeParty(BuyerNodes)).setNumber(number).setDocumentName(documentName).setDocumentCode(typeCode);
 
 		if (directDebitMandateID != null && IBAN != null) {
@@ -1049,7 +1052,7 @@ public class ZUGFeRDInvoiceImporter {
 			if (paymentMeansCode != null) {
 				d.setPaymentMeansCode(paymentMeansCode);
 			}
-			if (paymentMeansInformation != null) {
+			if (paymentMeansNodes.getLength() == 0) { // CII only, the text is not read from UBL
 				d.setPaymentMeansInformation(paymentMeansInformation);
 			}
 			zpp.getSender().addDebitDetails(d);

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<validation filename="invoice.pdf" datetime="2026-12-26 10:00:00">
+  <pdf>
+    <report>
+      <jobs>
+        <job>
+          <validationReport profileName="PDF/A-3b validation profile" statement="PDF file is not compliant with Validation Profile requirements." isCompliant="false">
+            <details passedRules="140" failedRules="2" passedChecks="1000" failedChecks="5">
+              <rule specification="ISO 19005-3:2012" clause="6.2.11.4.1" testNumber="1" status="failed" failedChecks="3">
+                <description>The font programs shall be embedded</description>
+                <check status="failed"><context>root/document[0]/pages[0]</context><errorMessage>The font program is not embedded</errorMessage></check>
+                <check status="failed"><context>root/document[0]/pages[1]</context><errorMessage>The font program is not embedded</errorMessage></check>
+                <check status="failed"><context>root/document[0]/pages[2]</context><errorMessage>The font program is not embedded</errorMessage></check>
+              </rule>
+              <rule specification="ISO 19005-3:2012" clause="6.6.4" testNumber="1" status="failed" failedChecks="2">
+                <description>The PDF/A version shall be specified</description>
+                <check status="failed"><context>root/document[0]/metadata[0]</context><errorMessage>The identification is missing</errorMessage></check>
+                <check status="failed"><context>root/document[0]/metadata[1]</context><errorMessage>The identification is missing</errorMessage></check>
+              </rule>
+            </details>
+          </validationReport>
+        </job>
+      </jobs>
+    </report>
+    <summary status="invalid"/>
+  </pdf>
+  <xml>
+    <info>
+      <version>2</version>
+      <profile>urn:cen.eu:en16931:2017</profile>
+      <validator version="1.0.0"/>
+      <rules><fired>42</fired><failed>1</failed></rules>
+    </info>
+    <messages>
+      <error type="24" location="/CrossIndustryInvoice/ExchangedDocument">[BR-02]-An invoice shall have a number ([ID BR-02] from /xslt/rules.xslt)</error>
+      <warning type="4">Something looks odd ([ID PEPPOL-EN16931-R008] from /xslt/rules.xslt)</warning>
+      <notice type="27">Just a hint</notice>
+    </messages>
+    <summary status="valid"/>
+  </xml>
+  <summary status="invalid"/>
+</validation>

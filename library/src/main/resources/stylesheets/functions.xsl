@@ -135,4 +135,18 @@
       </xsl:choose>                   
   </xsl:function>
 
+  <!-- formats a quantity in the given language, keeping the number of decimals of the invoice, e.g. 4.0000 as 4,0000 -->
+  <xsl:function name="xrf:format-quantity" as="xs:string">
+      <xsl:param name="quantity"/>
+      <xsl:param name="lang"/>
+
+      <xsl:variable name="decimals" select="string-length(substring-after(normalize-space(string($quantity)), '.'))"/>
+      <!-- amount-picture ends with the decimal separator and two decimals -->
+      <xsl:variable name="integer-length" select="string-length($amount-picture) - 3"/>
+      <xsl:variable name="picture" select="if ($decimals > 0)
+          then concat(substring($amount-picture, 1, $integer-length + 1), string-join(for $i in 1 to $decimals return '0', ''))
+          else substring($amount-picture, 1, $integer-length)"/>
+      <xsl:sequence select="format-number($quantity, $picture, $lang)"/>
+  </xsl:function>
+
 </xsl:stylesheet>

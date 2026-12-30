@@ -935,6 +935,33 @@ public class XMLValidatorTest extends ResourceCase {
 		assertThat("<validation>" + result + "</validation>")
 			.valueByXPath("/validation/summary/@status").isEqualTo("valid");
 		assertFalse(result.contains("XR_20"), "Body text must not override BT-24 XRechnung version");
+	/***
+	 * BR-CO-09 accepts the prefix EL of Greek VAT IDs in CII, but still rejects unknown prefixes (#1411)
+	 */
+	@Test
+	public void testGreekVATPrefixCII() throws Exception {
+		assertGreekVATPrefixAccepted("validV2Basic.xml");
+	}
+
+	/***
+	 * BR-CO-09 accepts the prefix EL of Greek VAT IDs in UBL, but still rejects unknown prefixes (#1411)
+	 */
+	@Test
+	public void testGreekVATPrefixUBL() throws Exception {
+		assertGreekVATPrefixAccepted("EN16931_Einfach.ubl.xml");
+	}
+
+	private void assertGreekVATPrefixAccepted(String resource) throws Exception {
+		final String xml = new String(getResourceAsByteArray(resource), StandardCharsets.UTF_8);
+		assertTrue(xml.contains(">DE123456789<"));
+
+		final String unknownPrefix = validateString(xml.replace(">DE123456789<", ">XX123456789<"));
+		assertTrue(unknownPrefix.contains("[BR-CO-09]"));
+		assertThat("<validation>" + unknownPrefix + "</validation>").valueByXPath("/validation/summary/@status").isEqualTo("invalid");
+
+		final String greekPrefix = validateString(xml.replace(">DE123456789<", ">EL123456789<"));
+		assertFalse(greekPrefix.contains("[BR-CO-09]"));
+		assertThat("<validation>" + greekPrefix + "</validation>").valueByXPath("/validation/summary/@status").isEqualTo("valid");
 	}
 
 	private static String validateString(String xml) throws IrrecoverableValidationError {

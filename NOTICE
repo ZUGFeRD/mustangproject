@@ -36,3 +36,7 @@ Based on EN16931 validation artefacts https://github.com/ConnectingEurope/eInvoi
 Based on https://xmlgraphics.apache.org/fop under the APL2.0
 Based on https://github.com/saucecontrol/Compact-ICC-Profiles/ under the Public Domain
 http://ftp.gnu.org/gnu/freefont/
+
+Bundled fonts (library/src/main/resources/fonts), licensed under the SIL Open Font License 1.1, full texts and copyright notices in the files named below:
+Source Sans Pro 3.006, Copyright 2010-2019 Adobe Systems Incorporated, https://github.com/adobe-fonts/source-sans (OFL-SourceSansPro.txt)
+Source Serif Pro 3.001, Copyright 2014-2019 Adobe Systems Incorporated, https://github.com/adobe-fonts/source-serif (OFL-SourceSerifPro.txt)
