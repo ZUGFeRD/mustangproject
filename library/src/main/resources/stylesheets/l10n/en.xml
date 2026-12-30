@@ -252,7 +252,7 @@
   <entry key="datetime-format">[Y]-[M,2]-[D,2] [H]:[m]:[s]</entry>
   <entry key="amount-format">###,##0.00</entry>
   <entry key="percentage-format">##0.00</entry>
-  <entry key="at-least-two-format">###,##0.#################</entry>
+  <entry key="at-least-two-format">###,##0.00###############</entry>
   
   <entry key="sum-of-third-party-payment-amounts" id="BT-DEX-002_sum">Third party payment total</entry>
 
