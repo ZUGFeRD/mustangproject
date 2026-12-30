@@ -292,11 +292,10 @@ class DateCharacterizationTest {
 			Invoice invoice = importInvoice(exportAsString(zf2("EXTENDED"), allDatesInvoice()));
 
 			assertEquals(date(2024, 1, 1), invoice.getIssueDate(), "issue date");
-			// CURRENT BEHAVIOUR: payment terms blocks overwrite the invoice due date, the last one
-			// wins; a block with discount terms uses its discount base date (18) instead of a due
-			// date, and leaves the due date unchanged if it has no base date. The discount base
-			// date itself is not kept.
-			assertEquals(date(2024, 1, 18), invoice.getDueDate(), "due date");
+			// the payment terms blocks overwrite the invoice due date, the last one with a due date
+			// wins; the base date of a block with discount terms (18) is only used if there is none.
+			// The discount base date itself is not kept.
+			assertEquals(date(2024, 1, 17), invoice.getDueDate(), "due date");
 			assertEquals(date(2024, 1, 3), invoice.getDeliveryDate(), "delivery date");
 			assertEquals(date(2024, 1, 4), invoice.getTaxPointDate(), "tax point date");
 			assertEquals(date(2024, 1, 5), invoice.getTaxConversionRateDateTime(), "tax conversion rate date");
@@ -559,8 +558,8 @@ class DateCharacterizationTest {
 			ZUGFeRDImporter importer = new ZUGFeRDImporter();
 			importer.setRawXML(export(zf2("EXTENDED"), allDatesInvoice()));
 			assertEquals("20240101", importer.getIssueDate(), "issue date");
-			// CURRENT BEHAVIOUR: the due date of the imported invoice, see importCiiReadsEveryDateField
-			assertEquals("20240118", importer.getDueDate(), "due date");
+			// the due date of the imported invoice, see importCiiReadsEveryDateField
+			assertEquals("20240117", importer.getDueDate(), "due date");
 			// the text of the XML element, not a parsed and formatted date
 			assertEquals("20240103", importer.getDeliveryDate(), "delivery date");
 			// CURRENT BEHAVIOUR: the deprecated getTaxPointDate returns the delivery date, as
