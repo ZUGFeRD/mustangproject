@@ -6,6 +6,7 @@
 - #1406 PDF validation report with Mustang logo and also in English and French, CLI: --action validate --log-as-pdf --language <en|fr|de>
 - PDF validation report: fill the column "Code" with the ID of the rule
 - #1410 CII import: the due date no longer depends on the order of the payment terms
+- #1411 validation: BR-CO-09 accepts the prefix EL of Greek VAT IDs again, in CII and UBL
 
 2.28.0
 =======
