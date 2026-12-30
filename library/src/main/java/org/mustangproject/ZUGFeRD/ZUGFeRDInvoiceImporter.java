@@ -804,6 +804,7 @@ public class ZUGFeRDInvoiceImporter {
 		xpr = xpath.compile("//*[local-name()=\"ApplicableHeaderTradeSettlement\"]|//*[local-name()=\"ApplicableSupplyChainTradeSettlement\"]");
 		NodeList headerTradeSettlementNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 		List<BankDetails> bankDetails = new ArrayList<>();
+		List<BankDetails> debitedAccounts = new ArrayList<>(); // CII only
 		String directDebitMandateID = null;
 		String IBAN = null, proprietaryID = null, BIC = null, paymentMeansCode = null, paymentMeansInformation = null;
 		String accountName = null;
@@ -881,6 +882,7 @@ public class ZUGFeRDInvoiceImporter {
 					accountName = null;
 					paymentMeansCode = null;
 					paymentMeansInformation = null;
+					String payerIBAN = null;
 					for (int paymentMeansChildIndex = 0; paymentMeansChildIndex < paymentMeansChilds.getLength(); paymentMeansChildIndex++) {
 
 						if (paymentMeansChilds.item(paymentMeansChildIndex).getLocalName() != null && paymentMeansChilds.item(paymentMeansChildIndex).getLocalName().equals("TypeCode")) {
@@ -896,6 +898,9 @@ public class ZUGFeRDInvoiceImporter {
 							for (int accountChildIndex = 0; accountChildIndex < accountChilds.getLength(); accountChildIndex++) {
 								if (accountChilds.item(accountChildIndex).getLocalName() != null && accountChilds.item(accountChildIndex).getLocalName().equals("IBANID")) { //CII
 									IBAN = XMLTools.trimOrNull(accountChilds.item(accountChildIndex));
+									if (paymentMeansChilds.item(paymentMeansChildIndex).getLocalName().equals("PayerPartyDebtorFinancialAccount")) {
+										payerIBAN = IBAN;
+									}
 								}
 								if (paymentMeansChilds.item(paymentMeansChildIndex).getLocalName().equals("PayeePartyCreditorFinancialAccount")
 									&& accountChilds.item(accountChildIndex).getLocalName() != null && accountChilds.item(accountChildIndex).getLocalName().equals("ProprietaryID")) { //CII
@@ -930,6 +935,12 @@ public class ZUGFeRDInvoiceImporter {
 							bd.setAccountName(accountName);
 						}
 						bankDetails.add(bd);
+
+						if (payerIBAN != null) {
+							// the payee account may be given as well, it must not replace the debited account (BT-91)
+							debitedAccounts.add(payerIBAN.equals(IBAN) ? bd
+								: new BankDetails(payerIBAN).setPaymentMeansCode(bd.getPaymentMeansCode()).setPaymentMeansInformation(paymentMeansInformation));
+						}
 					}
 				}
 				if (headerTradeSettlementChilds.item(settlementChildIndex).getLocalName() != null
@@ -956,6 +967,14 @@ public class ZUGFeRDInvoiceImporter {
 					}
 				}
 			}
+		}
+
+		if (!debitedAccounts.isEmpty()) {
+			// use the account, code and text of the payment means with the debited account for the direct debit below
+			BankDetails debitedAccount = debitedAccounts.get(debitedAccounts.size() - 1);
+			IBAN = debitedAccount.getIBAN();
+			paymentMeansCode = debitedAccount.getPaymentMeansCode();
+			paymentMeansInformation = debitedAccount.getPaymentMeansInformation();
 		}
 
 		xpr = xpath.compile("/*[local-name()=\"Invoice\" or local-name()=\"CreditNote\"]/*[local-name()=\"InvoicePeriod\"]/*"); //UBL only
@@ -1056,7 +1075,12 @@ public class ZUGFeRDInvoiceImporter {
 				d.setPaymentMeansInformation(paymentMeansInformation);
 			}
 			zpp.getSender().addDebitDetails(d);
-			bankDetails.forEach(bankDetail -> zpp.getRecipient().addBankDetails(bankDetail));
+			if (debitedAccounts.isEmpty()) {
+				bankDetails.forEach(bankDetail -> zpp.getRecipient().addBankDetails(bankDetail));
+			} else {
+				debitedAccounts.forEach(bankDetail -> zpp.getRecipient().addBankDetails(bankDetail));
+				bankDetails.stream().filter(bankDetail -> !debitedAccounts.contains(bankDetail)).forEach(bankDetail -> zpp.getSender().addBankDetails(bankDetail));
+			}
 		} else {
 			bankDetails.forEach(bankDetail -> zpp.getSender().addBankDetails(bankDetail));
 		}
