@@ -11,6 +11,9 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -21,7 +24,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -1413,9 +1415,9 @@ public class ZUGFeRDInvoiceImporter {
 								dueDate = parseDate(dueDateString, "yyyyMMdd");
 								cd.setDueDate(dueDate);
 								if (cd.getDays() == null) {
-									long diffInMillies = Math.abs(dueDate.getTime() - zpp.getIssueDate().getTime());
-									int diffInDays = (int) TimeUnit.DAYS.convert(diffInMillies, TimeUnit.MILLISECONDS);
-									cd.setDays(Integer.valueOf(diffInDays));
+									// calendar days: a day on which daylight saving time starts only has 23 hours
+									long diffInDays = Math.abs(ChronoUnit.DAYS.between(toLocalDate(zpp.getIssueDate()), toLocalDate(dueDate)));
+									cd.setDays(Integer.valueOf((int) diffInDays));
 								}
 							}
 						}
@@ -1539,6 +1541,14 @@ public class ZUGFeRDInvoiceImporter {
 			}
 		}
 		return parsedDate;
+	}
+
+	/**
+	 * @param date a date from parseDate, i.e. midnight in the default time zone
+	 * @return the calendar day
+	 */
+	private static LocalDate toLocalDate(Date date) {
+		return date.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
 	}
 
 	protected Document getDocument() {
