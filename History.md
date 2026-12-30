@@ -6,6 +6,7 @@
 - #1275 Allow items without VAT, e.g. parent items of sub invoice lines with diverging VAT rates
 - #1406 PDF validation report with Mustang logo and also in English and French, CLI: --action validate --log-as-pdf --language <en|fr|de>
 - PDF validation report: fill the column "Code" with the ID of the rule
+- UBL import: the SEPA creditor identifier (BT-90) no longer replaces the global ID of the seller (BT-29), see #1359
 - #1410 CII import: the due date no longer depends on the order of the payment terms
 - #1411 validation: BR-CO-09 accepts the prefix EL of Greek VAT IDs again, in CII and UBL
 

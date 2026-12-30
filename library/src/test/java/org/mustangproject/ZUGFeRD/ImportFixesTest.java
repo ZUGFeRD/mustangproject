@@ -89,6 +89,30 @@ public class ImportFixesTest {
 	}
 
 	/**
+	 * In UBL, the party identification with schemeID SEPA (BT-90) was also taken as global ID of the seller (BT-29)
+	 * and replaced e.g. the GLN before it.
+	 */
+	@Test
+	public void testUBLCreditorReferenceIsNotSellerGlobalID() throws Exception {
+		String xml = readResource("ubl/XRECHNUNG_Einfach.ubl.xml");
+		String gln = "<cac:PartyIdentification><cbc:ID schemeID=\"0088\">4000001123452</cbc:ID></cac:PartyIdentification>";
+		String sepa = "<cac:PartyIdentification><cbc:ID schemeID=\"SEPA\">DE98ZZZ09999999999</cbc:ID></cac:PartyIdentification>";
+		String seller = xml.substring(xml.indexOf("<cac:PartyIdentification>"), xml.indexOf("</cac:PartyIdentification>") + "</cac:PartyIdentification>".length());
+
+		for (String identifications : new String[]{gln + sepa, sepa + gln}) {
+			Invoice invoice = importer(replaceOnce(xml, seller, identifications)).extractInvoice();
+			assertEquals("4000001123452", invoice.getSender().getGlobalID());
+			assertEquals("0088", invoice.getSender().getGlobalIDScheme());
+			assertEquals("DE98ZZZ09999999999", invoice.getCreditorReferenceID());
+		}
+
+		Invoice onlySEPA = importer(replaceOnce(xml, seller, sepa)).extractInvoice();
+		assertNull(onlySEPA.getSender().getGlobalID());
+		assertEquals("DE98ZZZ09999999999", onlySEPA.getCreditorReferenceID());
+		assertThat(generate(onlySEPA)).valueByXPath("count(//*[local-name()='SellerTradeParty']/*[local-name()='GlobalID'])").asInt().isEqualTo(0);
+	}
+
+	/**
 	 * UBL: the VAT category of a line (BT-151) was not read. An exempt line (E) became zero rated (Z) and
 	 * lost the exemption reason of its VAT breakdown (BT-120, BT-121).
 	 */
