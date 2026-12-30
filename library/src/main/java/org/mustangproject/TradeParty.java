@@ -277,8 +277,10 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 											if (partyID.item(partyIDIndex).getLocalName().equals("ID")) {
 												Node currentNode = partyID.item(partyIDIndex);
 												if (currentNode.getAttributes() != null && currentNode.getAttributes().getNamedItem("schemeID") != null) {
-													SchemedID sID = new SchemedID().setScheme(currentNode.getAttributes().getNamedItem("schemeID").getTextContent()).setId(currentNode.getTextContent());
-													addGlobalID(sID);
+													String scheme = currentNode.getAttributes().getNamedItem("schemeID").getTextContent();
+													if (!scheme.equals("SEPA")) { // SEPA is the creditor identifier (BT-90), read in ZUGFeRDInvoiceImporter
+														addGlobalID(new SchemedID().setScheme(scheme).setId(currentNode.getTextContent()));
+													}
 												} else {
 													setID(currentNode.getTextContent());
 												}
