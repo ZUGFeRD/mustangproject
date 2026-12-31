@@ -458,20 +458,29 @@ class DateCharacterizationTest {
 		});
 	}
 
-	@Test
-	void importCashDiscountDaysAreTruncatedAcrossDstChange() throws Exception {
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("zones")
+	void importCashDiscountDaysAreCalendarDays(ZoneId zone) throws Exception {
 		// A cash discount without BasisPeriodMeasure gets its days from the payment terms due
-		// date minus the issue date, computed in milliseconds and truncated. 2024-03-20 to
-		// 2024-04-03 is 14 days, but in Berlin the DST switch on 2024-03-31 makes it 14 days
-		// minus one hour.
-		Callable<Integer> roundTripDays = () -> {
-			CashDiscount[] discounts = importInvoice(exportAsString(zf2("EXTENDED"), cashDiscountInvoice())).getCashDiscounts();
-			assertEquals(1, discounts.length, "cash discounts");
-			return discounts[0].getDays();
-		};
-		assertEquals(14, inZone(UTC, roundTripDays));
-		// CURRENT BEHAVIOUR: off by one in zones with DST
-		assertEquals(13, inZone(BERLIN, roundTripDays));
+		// date minus the issue date. In Berlin 2024-03-31 has 23 hours and 2024-10-27 has 25.
+		runInZone(zone, () -> {
+			assertEquals(14, cashDiscountDays("20240320", "20240403"), "across the start of daylight saving time");
+			assertEquals(1, cashDiscountDays("20240331", "20240401"), "only the 23 hour day");
+			assertEquals(14, cashDiscountDays("20241020", "20241103"), "across the end of daylight saving time");
+			assertEquals(366, cashDiscountDays("20240101", "20250101"), "leap year");
+			assertEquals(10, cashDiscountDays("20240105", "20240115"), "no change of the offset");
+			assertEquals(0, cashDiscountDays("20240331", "20240331"), "same day");
+			assertEquals(14, cashDiscountDays("20240404", "20240321"), "due date before the issue date");
+		});
+	}
+
+	private static Integer cashDiscountDays(String issueDate, String dueDate) throws Exception {
+		String source = exportAsString(zf2("EXTENDED"), cashDiscountInvoice());
+		source = replaceOnce(source, "format=\"102\">20240403<", "format=\"102\">" + dueDate + "<");
+		source = replaceOnce(source, "format=\"102\">20240320<", "format=\"102\">" + issueDate + "<");
+		CashDiscount[] discounts = importInvoice(source).getCashDiscounts();
+		assertEquals(1, discounts.length, "cash discounts");
+		return discounts[0].getDays();
 	}
 
 	@ParameterizedTest(name = "{0}")
