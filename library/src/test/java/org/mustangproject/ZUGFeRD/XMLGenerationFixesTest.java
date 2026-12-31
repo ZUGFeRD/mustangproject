@@ -182,7 +182,7 @@ public class XMLGenerationFixesTest {
 		String second = new String(zf2p.getXML(), StandardCharsets.UTF_8);
 		assertEquals(1, second.split("#SKONTO#", -1).length - 1, second);
 
-		Invoice withoutTerms = createInvoice().setDueDate(null);
+		Invoice withoutTerms = createInvoice().setDueDate((Date) null);
 		zf2p.generateXML(withoutTerms);
 		String third = new String(zf2p.getXML(), StandardCharsets.UTF_8);
 		assertFalse(third.contains("SKONTO"), third);
@@ -209,7 +209,7 @@ public class XMLGenerationFixesTest {
 	 */
 	@Test
 	public void testNoDueDateInZF1AndOrderX() {
-		Invoice invoice = createInvoice().setDueDate(null);
+		Invoice invoice = createInvoice().setDueDate((Date) null);
 
 		ZUGFeRD1PullProvider zf1p = new ZUGFeRD1PullProvider();
 		zf1p.setProfile(Profiles.getByName(EStandard.ZUGFERD, "EXTENDED", 1));
@@ -218,7 +218,7 @@ public class XMLGenerationFixesTest {
 		assertFalse(zf1.contains(">null<"), zf1);
 
 		OXPullProvider oxp = new OXPullProvider();
-		oxp.generateXML(createInvoice().setDueDate(null));
+		oxp.generateXML(createInvoice().setDueDate((Date) null));
 		assertTrue(new String(oxp.getXML(), StandardCharsets.UTF_8).contains("SCRDMCCBDACIOMessageStructure"));
 	}
 
