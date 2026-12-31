@@ -2,7 +2,11 @@
 Mustangproject
 =====
 
-Source code repository for the [Mustang project](http://www.mustangproject.org/) open source java PDF invoice metadata library in ZUGFeRD format.
+[Mustangproject](http://www.mustangproject.org/) is for Java developers who work with electronic invoices.
+It is an open-source library for adding, reading, and validating ZUGFeRD/Factur-X invoice data in PDF files.
+It helps billing software exchange invoices that people can read and other systems can process automatically.
+
+Example: a billing app creates a PDF invoice, uses Mustangproject to embed the invoice data, and the receiving system reads that data without retyping it.
 
 Build
 -----
