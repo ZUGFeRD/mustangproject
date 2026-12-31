@@ -7,6 +7,9 @@ import org.mustangproject.EStandard;
 import org.mustangproject.FileAttachment;
 import org.mustangproject.Invoice;
 import org.mustangproject.SchemedID;
+import org.mustangproject.TradeParty;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -632,5 +635,72 @@ public class ImportFixesTest {
 			assertEquals(defaultDescription, attachments[0].getDescription());
 			assertEquals("Delivery note", attachments[1].getDescription());
 		}
+	}
+
+	private static void assertIdentifier(String scheme, String id, SchemedID actual) {
+		assertEquals(scheme, actual.getScheme());
+		assertEquals(id, actual.getID());
+	}
+
+	/**
+	 * Of several seller identifiers (BT-29) only the last one without and the last one with scheme were kept.
+	 * A GlobalID without schemeID is not read.
+	 */
+	@Test
+	public void testCIIKeepsAllSellerIdentifiers() throws Exception {
+		String xml = replaceOnce(readResource("factur-x-extended.xml"),
+			"<ram:GlobalID schemeID=\"0088\">4333741000005</ram:GlobalID>",
+			"<ram:ID>ID-2</ram:ID><ram:GlobalID schemeID=\"0088\">4333741000005</ram:GlobalID>"
+				+ "<ram:GlobalID>without-scheme</ram:GlobalID>"
+				+ "<ram:GlobalID schemeID=\"0060\">123456789</ram:GlobalID>");
+
+		TradeParty seller = importer(xml).extractInvoice().getSender();
+
+		List<SchemedID> identifiers = seller.getIdentifiers();
+		assertEquals(4, identifiers.size());
+		assertIdentifier(null, "549910", identifiers.get(0));
+		assertIdentifier(null, "ID-2", identifiers.get(1));
+		assertIdentifier("0088", "4333741000005", identifiers.get(2));
+		assertIdentifier("0060", "123456789", identifiers.get(3));
+
+		assertEquals("ID-2", seller.getID());
+		assertEquals("0060", seller.getGlobalIDScheme());
+		assertEquals("123456789", seller.getGlobalID());
+
+		seller.setGlobalID("987654321");
+		assertIdentifier("0060", "123456789", identifiers.get(3));
+	}
+
+	/**
+	 * The identifier with schemeID SEPA is the creditor identifier (BT-90), not a seller identifier (BT-29).
+	 */
+	@Test
+	public void testUBLKeepsAllSellerIdentifiersExceptSEPA() throws Exception {
+		String xml = replaceOnce(readResource("ubl/XRECHNUNG_Einfach.ubl.xml"), "</cac:PartyIdentification>",
+			"</cac:PartyIdentification>"
+				+ "<cac:PartyIdentification><cbc:ID>ID-1</cbc:ID></cac:PartyIdentification>"
+				+ "<cac:PartyIdentification><cbc:ID>ID-2</cbc:ID></cac:PartyIdentification>"
+				+ "<cac:PartyIdentification><cbc:ID schemeID=\"SEPA\">DE98ZZZ09999999999</cbc:ID></cac:PartyIdentification>"
+				+ "<cac:PartyIdentification><cbc:ID schemeID=\"0060\">123456789</cbc:ID></cac:PartyIdentification>");
+
+		List<SchemedID> identifiers = importer(xml).extractInvoice().getSender().getIdentifiers();
+
+		assertEquals(4, identifiers.size());
+		assertIdentifier("0088", "4000001123452", identifiers.get(0));
+		assertIdentifier(null, "ID-1", identifiers.get(1));
+		assertIdentifier(null, "ID-2", identifiers.get(2));
+		assertIdentifier("0060", "123456789", identifiers.get(3));
+	}
+
+	@Test
+	public void testPartyIdentifiersSurviveJSON() throws Exception {
+		TradeParty party = new TradeParty().addIdentifier(new SchemedID(null, "ID-1")).addIdentifier(new SchemedID("0088", "4000001123452"));
+
+		ObjectMapper mapper = new ObjectMapper();
+		List<SchemedID> identifiers = mapper.readValue(mapper.writeValueAsString(party), TradeParty.class).getIdentifiers();
+
+		assertEquals(2, identifiers.size());
+		assertIdentifier(null, "ID-1", identifiers.get(0));
+		assertIdentifier("0088", "4000001123452", identifiers.get(1));
 	}
 }

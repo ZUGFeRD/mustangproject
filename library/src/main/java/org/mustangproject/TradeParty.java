@@ -37,6 +37,7 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 	protected Contact contact;
 	protected LegalOrganisation legalOrg;
 	protected SchemedID globalId;
+	protected List<SchemedID> identifiers = new ArrayList<>();
 	protected SchemedID uriUniversalCommunicationId; //e.g. the email address of the organization
 
 	/**
@@ -140,6 +141,7 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 					if (itemChilds.item(itemChildIndex).getLocalName() != null) {
 						if (itemChilds.item(itemChildIndex).getLocalName().equals("ID")) {
 							setID(itemChilds.item(itemChildIndex).getTextContent());
+							addIdentifier(new SchemedID(null, itemChilds.item(itemChildIndex).getTextContent()));
 						}
 						if (itemChilds.item(itemChildIndex).getLocalName().equals("Name")) {
 							setName(itemChilds.item(itemChildIndex).getTextContent());
@@ -152,6 +154,7 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 							if (itemChilds.item(itemChildIndex).getAttributes().getNamedItem("schemeID") != null) {
 								SchemedID gid = new SchemedID().setScheme(itemChilds.item(itemChildIndex).getAttributes().getNamedItem("schemeID").getNodeValue()).setId(itemChilds.item(itemChildIndex).getTextContent());
 								addGlobalID(gid);
+								addIdentifier(new SchemedID(gid.getScheme(), gid.getID()));
 							}
 						}
 						if (itemChilds.item(itemChildIndex).getLocalName().equals("SpecifiedLegalOrganization")) {
@@ -280,9 +283,11 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 													String scheme = currentNode.getAttributes().getNamedItem("schemeID").getTextContent();
 													if (!scheme.equals("SEPA")) { // SEPA is the creditor identifier (BT-90), read in ZUGFeRDInvoiceImporter
 														addGlobalID(new SchemedID().setScheme(scheme).setId(currentNode.getTextContent()));
+														addIdentifier(new SchemedID(scheme, currentNode.getTextContent()));
 													}
 												} else {
 													setID(currentNode.getTextContent());
+													addIdentifier(new SchemedID(null, currentNode.getTextContent()));
 												}
 
 											}
@@ -574,6 +579,28 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 	 */
 	public TradeParty addGlobalID(SchemedID schemedID) {
 		globalId = schemedID;
+		return this;
+	}
+
+	/**
+	 * the identifiers of the party read from an invoice, in the order of the invoice. A seller can have
+	 * several (BT-29), of which getID() and getGlobalID() only return the last one without and with scheme.
+	 * Not in the list are a UBL ID with schemeID SEPA, which is the creditor identifier (BT-90), and a CII
+	 * GlobalID without schemeID.
+	 * The list is not written to the XML, and setID, setGlobalID, setGlobalIDScheme and addGlobalID do not change it.
+	 * @return the identifiers, the scheme is null if there is none
+	 */
+	public List<SchemedID> getIdentifiers() {
+		return identifiers;
+	}
+
+	/**
+	 * adds an identifier to the list returned by getIdentifiers, getID() and getGlobalID() do not change
+	 * @param identifier the ID with its optional scheme
+	 * @return fluent setter
+	 */
+	public TradeParty addIdentifier(SchemedID identifier) {
+		identifiers.add(identifier);
 		return this;
 	}
 
