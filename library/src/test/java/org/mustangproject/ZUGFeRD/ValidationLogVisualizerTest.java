@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -70,6 +71,26 @@ public class ValidationLogVisualizerTest {
 		String fo = new ValidationLogVisualizer().toFOP(resource("/validation-report.xml")).replace("\u200b", "");
 		assertTrue(Pattern.compile(">\\s*BR-02\\s*</fo:block>").matcher(fo).find());
 		assertTrue(Pattern.compile(">\\s*PEPPOL-EN16931-R008\\s*</fo:block>").matcher(fo).find());
+	}
+
+	/** messages wrap between words, only a word that is too long for a line may be broken */
+	@Test
+	public void testMessageWraps() throws Exception {
+		String words = "The recommended electronic address of the seller should be provided either as an identifier or together with the country code";
+		String longWord = "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended:and:some:more:characters:to:exceed:the:line";
+		String report = resource("/validation-report.xml").replace("Just a hint", words + " " + longWord);
+
+		String fo = new ValidationLogVisualizer().toFOP(report);
+		assertTrue(fo.contains(words));
+		assertTrue(fo.contains("u\u200br\u200bn\u200b:"));
+
+		try (PDDocument doc = Loader.loadPDF(new ValidationLogVisualizer().toPDF(report))) {
+			Set<String> printed = new HashSet<>(Arrays.asList(new PDFTextStripper().getText(doc).split("\\s+")));
+			for (String word : words.split(" ")) {
+				assertTrue(printed.contains(word), "\"" + word + "\" is broken");
+			}
+			assertFalse(printed.contains(longWord));
+		}
 	}
 
 	/** FOP only logs a missing or broken image, so check that the logo is really drawn in the upper right corner */

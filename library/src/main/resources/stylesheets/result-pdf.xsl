@@ -483,9 +483,18 @@
                 <fo:block color="{$msg_color}"
                           margin="0mm"
                           padding="1mm">
-                    <xsl:call-template name="IntersperseWithZeroSpaces">
-                        <xsl:with-param name="str" select="$msg_text"/>
-                    </xsl:call-template>
+                    <!-- wrap between words, only allow breaks inside a word that may be wider than the column -->
+                    <xsl:analyze-string select="$msg_text"
+                                        regex="\S{{31,}}">
+                        <xsl:matching-substring>
+                            <xsl:call-template name="IntersperseWithZeroSpaces">
+                                <xsl:with-param name="str" select="."/>
+                            </xsl:call-template>
+                        </xsl:matching-substring>
+                        <xsl:non-matching-substring>
+                            <xsl:value-of select="."/>
+                        </xsl:non-matching-substring>
+                    </xsl:analyze-string>
                 </fo:block>
             </fo:table-cell>
         </fo:table-row>
