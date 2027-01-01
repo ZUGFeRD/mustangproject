@@ -757,4 +757,32 @@ public class ImportFixesTest {
 		assertIdentifier(null, "ID-1", identifiers.get(0));
 		assertIdentifier("0088", "4000001123452", identifiers.get(1));
 	}
+
+	/**
+	 * The electronic address (BT-34, BT-49) was only read with the schemes EM and 0225.
+	 */
+	@Test
+	public void testCIIElectronicAddressOfAnyScheme() throws Exception {
+		Invoice invoice = importer(readResource("ZF260_Beispiele/3. EN16931/E09_ElektronischeAdresse/E09_01_ElektronischeAdresse.xml")).extractInvoice();
+
+		assertEquals("0088", invoice.getSender().getUriUniversalCommunicationIDScheme());
+		assertEquals("1234567890128", invoice.getSender().getUriUniversalCommunicationID());
+		assertEquals("9930", invoice.getRecipient().getUriUniversalCommunicationIDScheme());
+		assertEquals("de813473551", invoice.getRecipient().getUriUniversalCommunicationID());
+		assertNull(invoice.getRecipient().getEmail());
+		assertThat(generate(invoice))
+			.valueByXPath("//*[local-name()='BuyerTradeParty']/*[local-name()='URIUniversalCommunication']/*[local-name()='URIID'][@schemeID='9930']")
+			.isEqualTo("de813473551");
+	}
+
+	@Test
+	public void testUBLElectronicAddressOfAnyScheme() throws Exception {
+		Invoice invoice = importer(replaceOnce(readResource("ubl/XRECHNUNG_Einfach.ubl.xml"),
+			"<cbc:EndpointID schemeID=\"EM\">info@Mustermann.de</cbc:EndpointID>",
+			"<cbc:EndpointID schemeID=\"0204\">04011000-1234512345-06</cbc:EndpointID>")).extractInvoice();
+
+		assertEquals("0204", invoice.getSender().getUriUniversalCommunicationIDScheme());
+		assertEquals("04011000-1234512345-06", invoice.getSender().getUriUniversalCommunicationID());
+		assertEquals("info@kunde.de", invoice.getRecipient().getEmail());
+	}
 }
