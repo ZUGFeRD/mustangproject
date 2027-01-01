@@ -11,6 +11,7 @@
 - #1410 CII import: the due date no longer depends on the order of the payment terms
 - #1411 validation: BR-CO-09 accepts the prefix EL of Greek VAT IDs again, in CII and UBL
 - CII import: the days of a cash discount are no longer one too low if daylight saving time starts between the issue date and the due date
+- Keep the buyer accounting reference (BT-19) when importing CII and UBL invoices and UBL credit notes
 
 2.28.0
 =======
