@@ -9,6 +9,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -76,7 +77,7 @@ public class CliIT {
 		assertTrue(result.contains("Using EN16931"), "mismatching profile is reported");
 		assertFalse(result.contains("ZUGFeRD 2.0"), "no ZUGFeRD 2.0 warning");
 
-		String pdf = new String(Files.readAllBytes(output), java.nio.charset.StandardCharsets.ISO_8859_1);
+		String pdf = new String(Files.readAllBytes(output), StandardCharsets.ISO_8859_1);
 		assertTrue(pdf.contains("(factur-x.xml)"), "embedded file is named factur-x.xml");
 		assertFalse(pdf.contains("zugferd-invoice.xml"), "no ZUGFeRD 2.0 file name");
 		assertTrue(pdf.contains("urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"), "Factur-X XMP namespace");
@@ -95,7 +96,7 @@ public class CliIT {
 		assertTrue(result.contains("creates a ZUGFeRD 2.0 file"), "ZUGFeRD 2.0 warning");
 		assertTrue(result.contains("--format fx --version 1"), "warning recommends Factur-X 1");
 
-		String pdf = new String(Files.readAllBytes(output), java.nio.charset.StandardCharsets.ISO_8859_1);
+		String pdf = new String(Files.readAllBytes(output), StandardCharsets.ISO_8859_1);
 		assertTrue(pdf.contains("(zugferd-invoice.xml)"), "embedded file is named zugferd-invoice.xml");
 		assertFalse(pdf.contains("factur-x.xml"), "no Factur-X file name");
 		assertTrue(pdf.contains("urn:zugferd:pdfa:CrossIndustryDocument:invoice:2p0#"), "ZUGFeRD XMP namespace");
@@ -126,7 +127,7 @@ public class CliIT {
 		Path report = Paths.get("target/cii_result.pdf");
 		assertTrue(validateLogAsPDF(report, "fr").contains("<validation"));
 		assertTrue(Files.exists(report));
-		String pdf = new String(Files.readAllBytes(report), java.nio.charset.StandardCharsets.ISO_8859_1);
+		String pdf = new String(Files.readAllBytes(report), StandardCharsets.ISO_8859_1);
 		assertTrue(pdf.contains("/Lang (fr"), "the PDF is marked as French");
 
 		assertTrue(validateLogAsPDF(report, "xx").contains("Unknown language 'xx'"));

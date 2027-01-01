@@ -71,7 +71,6 @@
             <version>${version.org.junit}</version>
             <scope>test</scope>
         </dependency>
-
     </dependencies>
     <build>
         <pluginManagement>

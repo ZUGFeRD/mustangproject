@@ -44,7 +44,7 @@ public class ImportFixesTest {
 		return text.substring(0, index) + replacement + text.substring(index + search.length());
 	}
 
-	private static ZUGFeRDInvoiceImporter importer(String xml) throws ParseException {
+	private static ZUGFeRDInvoiceImporter importer(String xml) {
 		ZUGFeRDInvoiceImporter zii = new ZUGFeRDInvoiceImporter();
 		zii.doIgnoreCalculationErrors();
 		zii.fromXML(xml);
