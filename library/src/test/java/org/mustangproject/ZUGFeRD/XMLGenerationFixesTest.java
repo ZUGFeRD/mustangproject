@@ -3,6 +3,7 @@ package org.mustangproject.ZUGFeRD;
 import org.junit.jupiter.api.Test;
 import org.mustangproject.CashDiscount;
 import org.mustangproject.ClassCode;
+import org.mustangproject.Contact;
 import org.mustangproject.DesignatedProductClassification;
 import org.mustangproject.EStandard;
 import org.mustangproject.FileAttachment;
@@ -186,6 +187,31 @@ public class XMLGenerationFixesTest {
 		zf2p.generateXML(withoutTerms);
 		String third = new String(zf2p.getXML(), StandardCharsets.UTF_8);
 		assertFalse(third.contains("SKONTO"), third);
+	}
+
+	/**
+	 * ZUGFeRD 1, Order-X and Deliver-X have their own profiles, and a user can have one as well, e.g. for an older XRechnung.
+	 * They lost the contact and the description of the seller when these were removed from the Factur-X profiles below EN16931.
+	 */
+	@Test
+	public void testSellerContactInOtherProfiles() {
+		assertSellerContact(new ZUGFeRD1PullProvider(), Profiles.getByName("COMFORT", 1), false);
+		assertSellerContact(new OXPullProvider(), Profiles.getByName(EStandard.ORDER_X, "BASIC", 1), false);
+		assertSellerContact(new OXPullProvider(), Profiles.getByName(EStandard.ORDER_X, "COMFORT", 1), true);
+		assertSellerContact(new DAPullProvider(), Profiles.getByName(EStandard.DELIVER_X, "PILOT", 1), true);
+		assertSellerContact(new ZUGFeRD2PullProvider(), new Profile("XRECHNUNG", "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_2.3"), true);
+	}
+
+	private void assertSellerContact(ZUGFeRD2PullProvider provider, Profile profile, boolean hasDescription) {
+		Invoice invoice = createInvoice();
+		invoice.getSender().setDescription("Registered in Entenhausen").setContact(new Contact("Max Mustermann", "+49123456789", "max.mustermann@example.org"));
+		provider.setProfile(profile);
+		provider.generateXML(invoice);
+		String xml = new String(provider.getXML(), StandardCharsets.UTF_8);
+
+		String seller = "//*[local-name()='SellerTradeParty']";
+		assertThat(xml).valueByXPath(seller + "/*[local-name()='DefinedTradeContact']/*[local-name()='PersonName']").isEqualTo("Max Mustermann");
+		assertThat(xml).valueByXPath("count(" + seller + "/*[local-name()='Description'])").asInt().isEqualTo(hasDescription ? 1 : 0);
 	}
 
 	/**
