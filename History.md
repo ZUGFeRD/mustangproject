@@ -8,6 +8,7 @@
 - PDF validation report: fill the column "Code" with the ID of the rule
 - CII import: a payee account no longer replaces the debited account of a direct debit (BT-91)
 - UBL import: the SEPA creditor identifier (BT-90) no longer replaces the global ID of the seller (BT-29), see #1359
+- Keep the payment reference (BT-83) when importing UBL invoices and credit notes
 - #1410 CII import: the due date no longer depends on the order of the payment terms
 - #1411 validation: BR-CO-09 accepts the prefix EL of Greek VAT IDs again, in CII and UBL
 - CII import: the days of a cash discount are no longer one too low if daylight saving time starts between the issue date and the due date

@@ -699,6 +699,11 @@ public class ZUGFeRDInvoiceImporter {
 				zpp.setTenderReferencedDocument(tenderReference);
 			}
 
+			String paymentReference = extractString("/*/*[local-name()=\"PaymentMeans\"]/*[local-name()=\"PaymentID\"]");
+			if (StringUtils.isNotBlank(paymentReference)) {
+				zpp.setPaymentReference(paymentReference);
+			}
+
 			String dueDt = extractString("/*[local-name()=\"Invoice\" or local-name()=\"CreditNote\"]/*[local-name()=\"DueDate\"] | /*[local-name()=\"CreditNote\"]/*[local-name()=\"PaymentMeans\"]/*[local-name()=\"PaymentDueDate\"]").trim();
 			if (!dueDt.isEmpty()) {
 				dueDate = parseDate(dueDt, "yyyy-MM-dd");
