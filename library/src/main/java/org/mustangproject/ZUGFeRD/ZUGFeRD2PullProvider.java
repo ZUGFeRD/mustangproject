@@ -916,15 +916,14 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 		}
 
 		if (trans.getTradeSettlement() != null) {
-			for (final IZUGFeRDTradeSettlement payment : trans.getTradeSettlement()) {
-				if (payment != null) {
-					if (payment instanceof IZUGFeRDTradeSettlementPayment) {
-						hasDueDate = true;
-					}
-					if (profile != Profiles.getByName("Minimum")) {
-						xml.append(payment.getSettlementXML(profile));
-					}
+			IZUGFeRDTradeSettlement[] settlements = trans.getTradeSettlement();
+			for (final IZUGFeRDTradeSettlement payment : settlements) {
+				if (payment instanceof IZUGFeRDTradeSettlementPayment) {
+					hasDueDate = true;
 				}
+			}
+			if (profile != Profiles.getByName("Minimum")) {
+				xml.append(buildSettlementXML(settlements, profile));
 			}
 		}
 
@@ -1179,7 +1178,7 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 			}
 		}
 
-		if (trans.getPaymentTerms() == null && profile != Profiles.getByName("Minimum") && (paymentTermsDescription != null || trans.getTradeSettlement() != null || hasDueDate)) {
+		if (trans.getPaymentTerms() == null && profile != Profiles.getByName("Minimum") && (paymentTermsDescription != null || hasSettlementForPaymentTerms() || hasDueDate)) {
 			xml.append("<ram:SpecifiedTradePaymentTerms>");
 
 			if (paymentTermsDescription != null) {
@@ -1338,6 +1337,66 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 			terms.append(skontoLine);
 		}
 		return terms.toString();
+	}
+
+	/**
+	 * A payment card with the payment means code of a bank account goes into the payment means of that account.
+	 * On its own, a card with code 30 or 58 would lack the account required by BR-61.
+	 */
+	private static String buildSettlementXML(IZUGFeRDTradeSettlement[] settlements, Profile profile) {
+		String[] parts = new String[settlements.length];
+		List<Integer> freeAccounts = new ArrayList<>();
+		for (int i = 0; i < settlements.length; i++) {
+			parts[i] = settlements[i] == null ? "" : String.valueOf(settlements[i].getSettlementXML(profile));
+			if (getAccountPosition(settlements[i], parts[i]) >= 0) {
+				freeAccounts.add(i);
+			}
+		}
+		for (int i = 0; i < settlements.length && !freeAccounts.isEmpty(); i++) {
+			if (!(settlements[i] instanceof IZUGFeRDTradeSettlementCard)) {
+				continue;
+			}
+			String code = ((IZUGFeRDTradeSettlementCard) settlements[i]).getPaymentMeansCode();
+			for (int k = 0; code != null && k < freeAccounts.size(); k++) {
+				int account = freeAccounts.get(k);
+				IZUGFeRDTradeSettlement settlement = settlements[account];
+				String accountCode = settlement instanceof IZUGFeRDTradeSettlementPayment
+					? ((IZUGFeRDTradeSettlementPayment) settlement).getPaymentMeansCode()
+					: ((IZUGFeRDTradeSettlementDebit) settlement).getPaymentMeansCode();
+				if (code.equals(accountCode)) {
+					int start = parts[i].indexOf("<ram:ApplicableTradeSettlementFinancialCard>");
+					int end = parts[i].lastIndexOf("</ram:ApplicableTradeSettlementFinancialCard>");
+					if (start >= 0 && end > start) {
+						int position = getAccountPosition(settlement, parts[account]);
+						parts[account] = parts[account].substring(0, position)
+							+ parts[i].substring(start, end) + "</ram:ApplicableTradeSettlementFinancialCard>"
+							+ parts[account].substring(position);
+					}
+					parts[i] = "";
+					freeAccounts.remove(k);
+					break;
+				}
+			}
+		}
+		return String.join("", parts);
+	}
+
+	private static int getAccountPosition(IZUGFeRDTradeSettlement settlement, String settlementXML) {
+		if (settlement instanceof IZUGFeRDTradeSettlementPayment) {
+			return settlementXML.indexOf("<ram:PayeePartyCreditorFinancialAccount>");
+		} else if (settlement instanceof IZUGFeRDTradeSettlementDebit) {
+			return settlementXML.indexOf("<ram:PayerPartyDebtorFinancialAccount>");
+		}
+		return -1;
+	}
+
+	/**
+	 * @return true if there are trade settlements, unless all of them are payment cards, which add nothing to the payment terms
+	 */
+	protected boolean hasSettlementForPaymentTerms() {
+		IZUGFeRDTradeSettlement[] settlements = trans.getTradeSettlement();
+		return settlements != null && (settlements.length == 0
+			|| Arrays.stream(settlements).anyMatch(payment -> !(payment instanceof IZUGFeRDTradeSettlementCard)));
 	}
 
 	private String buildPaymentTermsXml(Profile profile) {

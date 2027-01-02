@@ -34,6 +34,7 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 	protected String additionalAddressExtension;
 	protected List<BankDetails> bankDetails = new ArrayList<>();
 	protected List<DirectDebit> debitDetails = new ArrayList<>();
+	protected List<PaymentCard> cardDetails = new ArrayList<>();
 	protected Contact contact;
 	protected LegalOrganisation legalOrg;
 	protected SchemedID globalId;
@@ -644,6 +645,28 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 		return debitDetails;
 	}
 
+	/**
+	 * (optional) add this to the sender of the invoice. EN16931 and XRechnung allow one card per invoice.
+	 * The card and its payment means text are only written in EN16931, XRechnung, EXTENDED and EXTENDED-CTC-FR.
+	 * BASIC, BASICWL and ZUGFeRD 1 only get its payment means code.
+	 * In ZUGFeRD 2, a card with the same payment means code as a bank account or direct debit shares its payment means.
+	 * XRechnung forbids this for codes 30, 58 and 59.
+	 *
+	 * @param card the payment card (BG-18)
+	 * @return fluent setter
+	 */
+	public TradeParty addCardDetails(PaymentCard card) {
+		cardDetails.add(card);
+		return this;
+	}
+
+	/**
+	 * @return the list of payment cards (BG-18)
+	 */
+	public List<PaymentCard> getCardDetails() {
+		return cardDetails;
+	}
+
 	@Override
 	public IZUGFeRDLegalOrganisation getLegalOrganisation() {
 		return legalOrg;
@@ -821,14 +844,15 @@ public class TradeParty implements IZUGFeRDExportableTradeParty {
 	}
 
 	/**
-	 * @return the bank and direct debit details as trade settlements, null if there are none
+	 * @return the bank, direct debit and card details as trade settlements, null if there are none
 	 */
 	@JsonIgnore
 	public IZUGFeRDTradeSettlement[] getAsTradeSettlement() {
-		if (bankDetails.isEmpty() && debitDetails.isEmpty()) {
+		if (bankDetails.isEmpty() && debitDetails.isEmpty() && cardDetails.isEmpty()) {
 			return null;
 		}
 		List<IZUGFeRDTradeSettlement> tradeSettlements = Stream.concat(bankDetails.stream(), debitDetails.stream()).collect(Collectors.toList());
+		tradeSettlements.addAll(cardDetails);
 
 		IZUGFeRDTradeSettlement[] result = new IZUGFeRDTradeSettlement[tradeSettlements.size()];
 		for (int i = 0; i < tradeSettlements.size(); i++) {
