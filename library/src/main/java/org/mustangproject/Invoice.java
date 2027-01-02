@@ -83,6 +83,7 @@ public class Invoice implements IExportableTransaction {
 	protected String specifiedProcuringProjectID;
 	protected String specifiedProcuringProjectName;
 	protected ReferencedDocument despatchAdviceReferencedDocument;
+	protected ReferencedDocument receivingAdviceReferencedDocument;
 	protected ReferencedDocument deliveryNoteReferencedDocument;
 	protected String vatDueDateTypeCode;
 	protected String creditorReferenceID; // required when direct debit is used.
@@ -1645,6 +1646,21 @@ public class Invoice implements IExportableTransaction {
 	 */
 	public Invoice setDespatchAdviceReferencedDocument(ReferencedDocument despatchAdviceReferencedDocument) {
 		this.despatchAdviceReferencedDocument = despatchAdviceReferencedDocument;
+		return this;
+	}
+
+	@Override
+	public ReferencedDocument getReceivingAdviceReferencedDocument() {
+		return receivingAdviceReferencedDocument;
+	}
+
+	/**
+	 * @param receivingAdviceReferencedDocument the receiving advice reference (BT-15), only written in EN16931, XRechnung, EXTENDED and EXTENDED-CTC-FR.
+	 *        An issue date (BT-X-201) is only valid in EXTENDED.
+	 * @return fluent setter
+	 */
+	public Invoice setReceivingAdviceReferencedDocument(ReferencedDocument receivingAdviceReferencedDocument) {
+		this.receivingAdviceReferencedDocument = receivingAdviceReferencedDocument;
 		return this;
 	}
 

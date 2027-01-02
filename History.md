@@ -5,6 +5,7 @@
 - CLI combine: the XMP ConformanceLevel follows the profile of the embedded XML; --format zf --version 2 warns that it creates a ZUGFeRD 2.0 file and recommends --format fx --version 1
 - #1275 Allow items without VAT, e.g. parent items of sub invoice lines with diverging VAT rates
 - #1406 PDF validation report with Mustang logo and also in English and French, CLI: --action validate --log-as-pdf --language <en|fr|de>
+- #922 Support for BT-15 (receiving advice reference)
 - PDF validation report: fill the column "Code" with the ID of the rule
 - CII import: a payee account no longer replaces the debited account of a direct debit (BT-91)
 - UBL import: the SEPA creditor identifier (BT-90) no longer replaces the global ID of the seller (BT-29), see #1359
