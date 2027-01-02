@@ -15,6 +15,7 @@
 - #1411 validation: BR-CO-09 accepts the prefix EL of Greek VAT IDs again, in CII and UBL
 - CII import: the days of a cash discount are no longer one too low if daylight saving time starts between the issue date and the due date
 - #1420 Keep the buyer accounting reference (BT-19) when importing CII and UBL invoices and UBL credit notes
+- Import: keep the electronic address (BT-34, BT-49) whatever its scheme, e.g. a GLN (0088) or a VAT ID (9930), not only EM and 0225
 
 2.28.0
 =======
