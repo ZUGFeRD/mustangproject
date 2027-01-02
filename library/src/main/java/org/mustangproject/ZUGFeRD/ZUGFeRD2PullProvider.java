@@ -44,6 +44,7 @@ import org.dom4j.DocumentException;
 import org.dom4j.DocumentHelper;
 import org.dom4j.io.OutputFormat;
 import org.dom4j.io.XMLWriter;
+import org.mustangproject.EStandard;
 import org.mustangproject.FileAttachment;
 import org.mustangproject.IncludedNote;
 import org.mustangproject.Invoice;
@@ -156,7 +157,11 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 			|| profile == Profiles.getByName("EXTENDED")
 			|| profile == Profiles.getByName("EXTENDED-CTC-FR")
 			|| profile == Profiles.getByName("XRechnung");
-		if (party.getDescription() != null && isEN16931OrHigher) {
+		// ZUGFeRD 1, Order-X and Deliver-X also use this method, with their own profiles
+		List<Profile> profilesWithoutContact = Arrays.asList(Profiles.getByName("MINIMUM"), Profiles.getByName("BASICWL"), Profiles.getByName("BASIC"));
+		List<Profile> profilesWithoutDescription = Arrays.asList(Profiles.getByName("MINIMUM"), Profiles.getByName("BASICWL"), Profiles.getByName("BASIC"),
+			Profiles.getByName("BASIC", 1), Profiles.getByName("COMFORT", 1), Profiles.getByName("EXTENDED", 1), Profiles.getByName(EStandard.ORDER_X, "BASIC", 1));
+		if (party.getDescription() != null && !profilesWithoutDescription.contains(profile)) {
 			xml.append("<ram:Description>" + XMLTools.encodeXML(party.getDescription()) + "</ram:Description>");
 		}
 		if (party.getLegalOrganisation() != null) {
@@ -174,7 +179,7 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 			xml.append("</ram:SpecifiedLegalOrganization>");
 		}
 
-		if (party.getContact() != null && isEN16931OrHigher) {
+		if (party.getContact() != null && (isEN16931OrHigher || (isSender && !profilesWithoutContact.contains(profile)))) {
 			String definedTradeContactXML = "";
 			if (party.getContact().getName() != null) {
 				definedTradeContactXML += "<ram:PersonName>"
