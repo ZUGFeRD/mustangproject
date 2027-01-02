@@ -346,6 +346,41 @@ public class ImportFixesTest {
 		assertNull(bankDetails.get(1).getAccountName());
 	}
 
+	@Test
+	public void testUBLRepeatedPaymentReferenceRoundTrips() throws Exception {
+		String xml = replaceOnce(readResource("ubl/XRECHNUNG_Elektron.ubl.xml"), "<cac:PaymentMeans>",
+			"<cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode>"
+				+ "<cbc:PaymentID>Rechnung 181301674</cbc:PaymentID></cac:PaymentMeans><cac:PaymentMeans>");
+
+		Invoice invoice = importer(xml).extractInvoice();
+		assertEquals("Rechnung 181301674", invoice.getPaymentReference());
+
+		String generated = generate(invoice);
+		String reference = "//*[local-name()='ApplicableHeaderTradeSettlement']/*[local-name()='PaymentReference']";
+		assertThat(generated).valueByXPath("count(" + reference + ")").asInt().isEqualTo(1);
+		assertThat(generated).valueByXPath(reference).isEqualTo("Rechnung 181301674");
+	}
+
+	@Test
+	public void testUBLPaymentReferenceInSecondPaymentMeans() throws Exception {
+		String xml = readResource("ubl/XRECHNUNG_Einfach.ubl.xml");
+		assertNull(importer(xml).extractInvoice().getPaymentReference());
+
+		xml = replaceOnce(xml, "</cac:PaymentMeans>",
+			"</cac:PaymentMeans><cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode>"
+				+ "<cbc:PaymentID>Deb. 12345 / Fact. 9876543</cbc:PaymentID></cac:PaymentMeans>");
+		assertEquals("Deb. 12345 / Fact. 9876543", importer(xml).extractInvoice().getPaymentReference());
+	}
+
+	@Test
+	public void testUBLCreditNotePaymentReference() throws Exception {
+		String xml = replaceOnce(readResource("ubl/UBL-CreditNote-2.1-Example.ubl.xml"), "<cac:AllowanceCharge>",
+			"<cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode>"
+				+ "<cbc:PaymentID>Credit 9876543</cbc:PaymentID></cac:PaymentMeans><cac:AllowanceCharge>");
+
+		assertEquals("Credit 9876543", importer(xml).extractInvoice().getPaymentReference());
+	}
+
 	/**
 	 * unitCode is optional for BasisPeriodMeasure, the import used to fail with a NullPointerException.
 	 * A discount whose period has no unit cannot be converted to days and is skipped.
