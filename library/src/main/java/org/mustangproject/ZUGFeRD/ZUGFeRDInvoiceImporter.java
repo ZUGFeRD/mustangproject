@@ -694,6 +694,11 @@ public class ZUGFeRDInvoiceImporter {
 				issueDate = parseDate(issueDateStr, "yyyy-MM-dd");
 			}
 
+			String receivingAdviceReference = extractString("/*[local-name()=\"Invoice\" or local-name()=\"CreditNote\"]/*[local-name()=\"ReceiptDocumentReference\"]/*[local-name()=\"ID\"]").trim();
+			if (!receivingAdviceReference.isEmpty()) {
+				zpp.setReceivingAdviceReferencedDocument(new ReferencedDocument(receivingAdviceReference));
+			}
+
 			String tenderReference = extractString("/*[local-name()=\"Invoice\" or local-name()=\"CreditNote\"]/*[local-name()=\"OriginatorDocumentReference\"]/*[local-name()=\"ID\"]").trim();
 			if (tenderReference != null && !tenderReference.isEmpty()) {
 				zpp.setTenderReferencedDocument(tenderReference);
@@ -762,6 +767,7 @@ public class ZUGFeRDInvoiceImporter {
 			}
 			NodeMap headerTradeDeliveryNodesMap = new NodeMap(headerTradeDeliveryChilds);
 			headerTradeDeliveryNodesMap.getNode("DespatchAdviceReferencedDocument").map(ReferencedDocument::fromNode).ifPresent(rd -> zpp.setDespatchAdviceReferencedDocument(rd));
+			headerTradeDeliveryNodesMap.getNode("ReceivingAdviceReferencedDocument").map(ReferencedDocument::fromNode).ifPresent(rd -> zpp.setReceivingAdviceReferencedDocument(rd));
 			headerTradeDeliveryNodesMap.getNode("DeliveryNoteReferencedDocument").map(ReferencedDocument::fromNode).ifPresent(rd -> zpp.setDeliveryNoteReferencedDocument(rd));
 		}
 

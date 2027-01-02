@@ -492,6 +492,15 @@ public interface IExportableTransaction {
 		return null;
 	}
 
+	/**
+	 * BT-15 receiving advice reference, only written in EN16931, XRechnung, EXTENDED and EXTENDED-CTC-FR
+	 * /rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeDelivery/ram:ReceivingAdviceReferencedDocument/ram:IssuerAssignedID
+	 * @return mandatory ID, optional date (BT-X-201, only valid in EXTENDED) or null if not provided
+	 */
+	default IReferencedDocument getReceivingAdviceReferencedDocument() {
+		return null;
+	}
+
 	default IReferencedDocument getDeliveryNoteReferencedDocument() {
 		return null;
 	}

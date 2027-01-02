@@ -864,6 +864,14 @@ public class ZUGFeRD2PullProvider implements IXMLProvider {
 			xml.append("</ram:DespatchAdviceReferencedDocument>");
 		}
 
+		if (profile == Profiles.getByName("EN16931") || profile == Profiles.getByName("EXTENDED") || profile == Profiles.getByName("EXTENDED-CTC-FR") || profile == Profiles.getByName("XRECHNUNG")) {
+			if (trans.getReceivingAdviceReferencedDocument() != null && !trans.getReceivingAdviceReferencedDocument().getAsCII(profile).isEmpty()) {
+				xml.append("<ram:ReceivingAdviceReferencedDocument>");
+				xml.append(trans.getReceivingAdviceReferencedDocument().getAsCII(profile));
+				xml.append("</ram:ReceivingAdviceReferencedDocument>");
+			}
+		}
+
 		if (profile == Profiles.getByName("EXTENDED")) {
 			if (trans.getDeliveryNoteReferencedDocument() != null && !trans.getDeliveryNoteReferencedDocument().getAsCII(profile).isEmpty()) {
 				xml.append("<ram:DeliveryNoteReferencedDocument>");
