@@ -55,6 +55,7 @@ import org.mustangproject.IncludedNote;
 import org.mustangproject.Invoice;
 import org.mustangproject.Item;
 import org.mustangproject.LogisticsServiceCharge;
+import org.mustangproject.PaymentCard;
 import org.mustangproject.PaymentTerms;
 import org.mustangproject.ReferencedDocument;
 import org.mustangproject.SchemedID;
@@ -1093,6 +1094,17 @@ public class ZUGFeRDInvoiceImporter {
 			bankDetails.forEach(bankDetail -> zpp.getSender().addBankDetails(bankDetail));
 		}
 
+		xpr = xpath.compile("/*[local-name()=\"CrossIndustryInvoice\"]/*[local-name()=\"SupplyChainTradeTransaction\"]/*[local-name()=\"ApplicableHeaderTradeSettlement\"]/*[local-name()=\"SpecifiedTradeSettlementPaymentMeans\"][*[local-name()=\"ApplicableTradeSettlementFinancialCard\"]]"
+			+ " | /*[local-name()=\"Invoice\" or local-name()=\"CreditNote\"]/*[local-name()=\"PaymentMeans\"][*[local-name()=\"CardAccount\"]]");
+		NodeList cardMeansNodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
+		for (int i = 0; i < cardMeansNodes.getLength(); i++) {
+			PaymentCard card = extractPaymentCard(cardMeansNodes.item(i));
+			if (card != null) {
+				shareUBLPaymentMeans(cardMeansNodes.item(i), card, zpp.getSender());
+				zpp.getSender().addCardDetails(card);
+			}
+		}
+
 
 		if (invoicerNodes.getLength() > 0) {
 			zpp.setInvoicer(new TradeParty(invoicerNodes));
@@ -1535,6 +1547,48 @@ public class ZUGFeRDInvoiceImporter {
 			&& StringUtils.isBlank(rd.getLineID())
 			&& StringUtils.isBlank(rd.getReferenceTypeCode())
 			&& rd.getFormattedIssueDateTime() == null;
+	}
+
+	private static PaymentCard extractPaymentCard(Node paymentMeans) {
+		NodeMap means = new NodeMap(paymentMeans);
+		NodeMap card = new NodeMap(means.getNode("ApplicableTradeSettlementFinancialCard", "CardAccount").get());
+		String id = textOrNull(card.getNode("ID", "PrimaryAccountNumberID").orElse(null));
+		if (id == null) {
+			return null;
+		}
+		PaymentCard paymentCard = new PaymentCard(id, textOrNull(card.getNode("CardholderName", "HolderName").orElse(null)));
+		Node codeNode = means.getNode("TypeCode", "PaymentMeansCode").orElse(null);
+		String code = textOrNull(codeNode);
+		if (code != null) {
+			paymentCard.setPaymentMeansCode(code);
+		}
+		Node informationNode = means.getNode("Information").orElse(null); // CII
+		if (codeNode != null && "PaymentMeansCode".equals(codeNode.getLocalName())) {
+			informationNode = codeNode.getAttributes().getNamedItem("name"); // UBL
+		}
+		return paymentCard.setPaymentMeansInformation(textOrNull(informationNode));
+	}
+
+	// Code and text of UBL bank accounts and direct debits are not read. A card in the same payment means takes theirs,
+	// so that both are written together again.
+	private static void shareUBLPaymentMeans(Node paymentMeans, PaymentCard card, TradeParty sender) {
+		NodeMap means = new NodeMap(paymentMeans);
+		List<String> accounts = means.getAllNodes("PayeeFinancialAccount").map(account -> new NodeMap(account).getNode("ID").map(XMLTools::trimOrNull).orElse(null))
+			.filter(Objects::nonNull).collect(Collectors.toList());
+		if (!sender.getDebitDetails().isEmpty()) {
+			DirectDebit debit = sender.getDebitDetails().get(0);
+			if (!accounts.isEmpty() || means.getNode("PaymentMandate").isPresent()) {
+				card.setPaymentMeansCode(debit.getPaymentMeansCode()).setPaymentMeansInformation(debit.getPaymentMeansInformation());
+			}
+		} else {
+			sender.getBankDetails().stream().filter(bank -> accounts.contains(bank.getIBAN())).findFirst()
+				.ifPresent(bank -> card.setPaymentMeansCode(bank.getPaymentMeansCode()).setPaymentMeansInformation(bank.getPaymentMeansInformation()));
+		}
+	}
+
+	private static String textOrNull(Node node) {
+		String text = XMLTools.trimOrNull(node);
+		return StringUtils.isBlank(text) ? null : text;
 	}
 
 	private static Date parseDate(String issueDateString, String datePattern) {

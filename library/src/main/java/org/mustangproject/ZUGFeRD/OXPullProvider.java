@@ -397,7 +397,7 @@ public class OXPullProvider extends ZUGFeRD2PullProvider {
 		}
 
 
-		if (trans.getPaymentTerms() == null && (paymentTermsDescription != null || trans.getTradeSettlement() != null || hasDueDate)) {
+		if (trans.getPaymentTerms() == null && (paymentTermsDescription != null || hasSettlementForPaymentTerms() || hasDueDate)) {
 			xml.append("<ram:SpecifiedTradePaymentTerms>");
 
 			if (paymentTermsDescription != null) {
