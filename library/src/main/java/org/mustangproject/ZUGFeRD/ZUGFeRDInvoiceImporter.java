@@ -1183,6 +1183,13 @@ public class ZUGFeRDInvoiceImporter {
 			zpp.setReferenceNumber(buyerReference);
 		}
 
+		String accountingReference = extractString("/*[local-name()=\"CrossIndustryInvoice\"]/*[local-name()=\"SupplyChainTradeTransaction\"]"
+			+ "/*[local-name()=\"ApplicableHeaderTradeSettlement\"]/*[local-name()=\"ReceivableSpecifiedTradeAccountingAccount\"]/*[local-name()=\"ID\"]"
+			+ "|/*[local-name()=\"Invoice\" or local-name()=\"CreditNote\"]/*[local-name()=\"AccountingCost\"]");
+		if (StringUtils.isNotBlank(accountingReference)) {
+			zpp.setAccountingReference(accountingReference);
+		}
+
 		xpr = xpath.compile("//*[local-name()=\"IncludedSupplyChainTradeLineItem\"]|//*[local-name()=\"InvoiceLine\"]|//*[local-name()=\"CreditNoteLine\"]");
 		nodes = (NodeList) xpr.evaluate(getDocument(), XPathConstants.NODESET);
 

@@ -115,6 +115,25 @@ public class ImportFixesTest {
 		assertThat(generate(onlySEPA)).valueByXPath("count(//*[local-name()='SellerTradeParty']/*[local-name()='GlobalID'])").asInt().isEqualTo(0);
 	}
 
+	@Test
+	public void testUBLAccountingReference() throws Exception {
+		String xml = readResource("ubl/BT-128.ubl.xml");
+		Invoice invoice = importer(xml).extractInvoice();
+		assertEquals("uvz", invoice.getAccountingReference());
+		assertEquals("6789", invoice.getZFItems()[0].getAccountingReference());
+
+		Invoice lineOnly = importer(replaceOnce(xml, "<cbc:AccountingCost>uvz</cbc:AccountingCost>", "")).extractInvoice();
+		assertNull(lineOnly.getAccountingReference());
+		assertEquals("6789", lineOnly.getZFItems()[0].getAccountingReference());
+	}
+
+	@Test
+	public void testUBLCreditNoteAccountingReference() throws Exception {
+		Invoice invoice = importer(readResource("ubl/UBL-CreditNote-2.1-Example.ubl.xml")).extractInvoice();
+		assertEquals("Project cost code 123", invoice.getAccountingReference());
+		assertEquals("BookingCode001", invoice.getZFItems()[0].getAccountingReference());
+	}
+
 	/**
 	 * UBL: the VAT category of a line (BT-151) was not read. An exempt line (E) became zero rated (Z) and
 	 * lost the exemption reason of its VAT breakdown (BT-120, BT-121).
