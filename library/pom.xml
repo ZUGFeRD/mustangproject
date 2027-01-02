@@ -186,6 +186,9 @@
                         <manifest>
                             <addClasspath>true</addClasspath>
                         </manifest>
+                        <manifestEntries>
+                            <Automatic-Module-Name>org.mustangproject</Automatic-Module-Name>
+                        </manifestEntries>
                         <manifestSections>
                             <manifestSection>
                                 <name>SourceSansPro-Regular.ttf</name>
